@@ -70,8 +70,8 @@ import {
 import { RESERVED_GUIDE_SLUGS } from '../topics';
 import { GuideSchema, type Guide } from '../types';
 import type { EngineModels, ReviewOutcome } from './models';
-import { draftPrompt, fixPrompt, linkPrompt, revisePrompt, reviewPrompt, type BriefTopic } from './prompts';
-import { toContent, type DraftContent } from './shape';
+import { draftPrompt, editContext, fixPrompt, linkPrompt, revisePrompt, reviewPrompt, type BriefTopic } from './prompts';
+import { applyEdits, toContent, type DraftContent } from './shape';
 
 export const RUNS_COLLECTION = 'guideRuns';
 const LOCK = { collection: 'contentSettings', id: 'engineLock' } as const;
@@ -194,6 +194,7 @@ async function releaseLock(): Promise<void> {
 /* ── Helpers ────────────────────────────────────────────────────────────── */
 
 const contentOf = (g: Guide): DraftContent => ({ title: g.title, description: g.description, point: g.point, blocks: g.blocks });
+const sameContent = (a: DraftContent, b: DraftContent) => JSON.stringify(a) === JSON.stringify(b);
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e)).slice(0, 300);
 
 /** What the schema says about a candidate article, as fixable issues. */
@@ -278,7 +279,8 @@ const spend = (t: Tick) => {
  */
 async function advance(run: Run, guide: Guide, t: Tick): Promise<void> {
   const topic = await briefTopicFor(run, guide);
-  const brief = draftPrompt(topic, t.published);
+  // A fix needs the topic and the facts, not the whole brief again.
+  const context = editContext(topic, t.published, { links: false });
 
   for (;;) {
     if (run.stage === 'check') {
@@ -287,8 +289,10 @@ async function advance(run: Run, guide: Guide, t: Tick): Promise<void> {
         run.checkFixes++;
         await saveRun(run, t.now); // counted first: a cut-off fix is not retried every hour
         try {
-          const fixed = toContent(await t.deps.models.write(fixPrompt(brief, contentOf(guide), checks.errors)));
-          if (!schemaIssues({ ...guide, ...fixed }, t.now).length) {
+          const fixed = applyEdits(contentOf(guide), await t.deps.models.edit(fixPrompt(context, contentOf(guide), checks.errors)));
+          if (sameContent(fixed, contentOf(guide))) {
+            t.log.push(`${run.slug}: the fix for ${checks.errors.length} check problem(s) changed nothing`);
+          } else if (!schemaIssues({ ...guide, ...fixed }, t.now).length) {
             guide = await saveContent(guide, fixed, t.now);
             t.log.push(`${run.slug}: fixed ${checks.errors.length} check problem(s)`);
             continue;
@@ -306,7 +310,7 @@ async function advance(run: Run, guide: Guide, t: Tick): Promise<void> {
     if (run.stage === 'review') {
       if (!run.review) {
         if (t.deps.models.canReview && !t.deps.models.canReview()) {
-          run.review = { skipped: 'the reviewer key (ANTHROPIC_API_KEY) is not set yet' };
+          run.review = { skipped: 'no reviewer is set up' };
         } else if (run.attempts >= MAX_ATTEMPTS) {
           run.review = { skipped: `the review did not finish after ${MAX_ATTEMPTS} tries` };
         } else {
@@ -336,8 +340,10 @@ async function advance(run: Run, guide: Guide, t: Tick): Promise<void> {
         await saveRun(run, t.now);
         try {
           const problems = serious.map((n) => ({ block: n.block || undefined, message: `"${n.quote}": ${n.problem}` }));
-          const fixed = toContent(await t.deps.models.write(fixPrompt(brief, contentOf(guide), problems)));
-          if (!schemaIssues({ ...guide, ...fixed }, t.now).length) {
+          const fixed = applyEdits(contentOf(guide), await t.deps.models.edit(fixPrompt(context, contentOf(guide), problems)));
+          if (sameContent(fixed, contentOf(guide))) {
+            t.log.push(`${run.slug}: the fix for ${serious.length} serious review note(s) changed nothing`);
+          } else if (!schemaIssues({ ...guide, ...fixed }, t.now).length) {
             guide = await saveContent(guide, fixed, t.now);
             run.checks = checkDraft(guide, t.published, { fromModel: true, inProgress: t.pipeline });
             t.log.push(`${run.slug}: fixed ${serious.length} serious review note(s)`);
@@ -385,7 +391,8 @@ async function revise(guide: Guide, t: Tick): Promise<void> {
   const topic = await briefTopicFor(base, guide);
   let revised: DraftContent;
   try {
-    revised = toContent(await t.deps.models.write(revisePrompt(draftPrompt(topic, t.published), contentOf(guide), comments)));
+    // Jon may ask for a link, so a revision is told which links are allowed.
+    revised = applyEdits(contentOf(guide), await t.deps.models.edit(revisePrompt(editContext(topic, t.published, { links: true }), contentOf(guide), comments)));
   } catch (e) {
     await saveRun({ ...base, attempts, error: `revision failed: ${message(e)}` }, t.now);
     return;
@@ -470,7 +477,7 @@ async function draft(t: Tick): Promise<void> {
   let issues = schemaIssues(candidate(), t.now);
   if (issues.length && spend(t)) {
     try {
-      content = toContent(await t.deps.models.write(fixPrompt(brief, content, issues)));
+      content = applyEdits(content, await t.deps.models.edit(fixPrompt(editContext(topic, t.published, { links: false }), content, issues)));
       issues = schemaIssues(candidate(), t.now);
     } catch (e) {
       return failTopic(topic, message(e), t);

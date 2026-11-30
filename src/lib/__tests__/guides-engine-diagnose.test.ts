@@ -92,6 +92,12 @@ describe('the engine check', () => {
     expect(areas(snap({ lastRun: { at: '2026-11-24T10:00:00Z', log: [], error: 'boom' } }))).toEqual(['code']);
   });
 
+  it('names the reviewer when it does not answer its one-word test, and nothing else', () => {
+    const f = diagnose(snap({ reviewerModel: 'googleai/gemini-test-reviewer', reviewerPing: { ok: false, error: 'models/gemini-test-reviewer is not found' } }));
+    expect(f.map((x) => x.area)).toEqual(['reviewer']);
+    expect(f[0].says).toContain('gemini-test-reviewer');
+  });
+
   it('notes a second review that keeps failing, without calling it the stop', () => {
     const f = diagnose(snap({ activeRuns: [{ slug: 'a', stage: 'review', attempts: 2, error: 'review failed: overloaded' }] }));
     expect(f.map((x) => x.area)).toEqual(['reviewer']);

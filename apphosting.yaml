@@ -147,8 +147,8 @@ env:
   # drafts nothing; "on" lets the hourly maintenance job draft from the topic
   # queue and email each draft for review. Nothing it drafts is published
   # without approval in /admin/guides, and Pause in guide settings stops it
-  # without a deploy. Uses GEMINI_API_KEY below to write, and ANTHROPIC_API_KEY
-  # (when bound) for the second review. Switched on by Jon, 10 November 2026.
+  # without a deploy. Uses GEMINI_API_KEY below to write and to review (the
+  # models are in src/ai/models.ts). Switched on by Jon, 10 November 2026.
   - variable: CONTENT_ENGINE_MODE
     value: "on"
     availability:
@@ -159,8 +159,8 @@ env:
     secret: GEMINI_API_KEY
     availability:
       - RUNTIME
-  # Claude: the second review of each guide draft (src/lib/guides/engine/
-  # models.ts) and the monthly plan-finder analytics review. Created and
+  # Claude: the monthly plan-finder analytics review. It also reviewed guide
+  # drafts until 30 November 2026, when that moved to Gemini. Created and
   # granted to the hybridx-web-x backend by Jon, 12 November 2026.
   - variable: ANTHROPIC_API_KEY
     secret: ANTHROPIC_API_KEY

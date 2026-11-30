@@ -12,7 +12,8 @@
 //   gemini       the writer is not answering, or its drafts keep failing
 //   time limit   runs end before they can start a model call
 //   code         a run threw
-//   reviewer     the second review (Claude) keeps failing; slows, never stops
+//   reviewer     the second review (Gemini, REVIEWER_MODEL) keeps failing or does
+//                not answer; slows, never stops
 //   waiting      nothing wrong: the pipeline is full until Jon reviews
 //   queue        nothing left that can be drafted
 //   ok           nothing found: the next hourly run should draft
@@ -42,6 +43,9 @@ export interface EngineSnapshot {
   draftable: number;
   /** The one-word test of the writer, if it was made. */
   ping?: { ok: true } | { ok: false; error: string };
+  reviewerModel?: string;
+  /** The one-word test of the reviewer, if it was made. */
+  reviewerPing?: { ok: true } | { ok: false; error: string };
 }
 
 /** The hourly job runs on the hour; past this, it has missed at least one. */
@@ -93,6 +97,13 @@ export function diagnose(s: EngineSnapshot): Finding[] {
         `The last run ran out of time before a model call (${last.log.find((l) => l.startsWith(OUT_OF_TIME))}). If that shows hour after hour with no drafts, the runs are too slow to reach the writer.`,
       );
     }
+  }
+
+  if (s.reviewerPing && !s.reviewerPing.ok) {
+    say(
+      'reviewer',
+      `The reviewer did not answer a one-word test (${s.reviewerModel ?? 'unknown model'}): ${s.reviewerPing.error}. Drafts still reach you, after three failed tries, marked "second review skipped". Check the model name in src/ai/genkit.ts.`,
+    );
   }
 
   for (const r of s.activeRuns) {

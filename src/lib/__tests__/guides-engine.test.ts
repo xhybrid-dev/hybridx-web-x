@@ -15,7 +15,7 @@ const backlinks = await import('../guides/backlinks');
 const { DEFAULT_SETTINGS } = await import('../guides/slots');
 import type { EngineModels, ReviewOutcome } from '../guides/engine/models';
 import type { EngineEmail, LinksEmail, ReviewEmail } from '../guides/email';
-import type { LooseDraft } from '../guides/engine/shape';
+import type { LooseBlock, LooseDraft, LooseEdit } from '../guides/engine/shape';
 import type { EngineDeps } from '../guides/engine/run';
 
 /*
@@ -34,15 +34,23 @@ function sampleFor(prompt: string, edit?: (d: LooseDraft) => void): LooseDraft {
   return JSON.parse(JSON.stringify(d));
 }
 
+/** A stand-in edit: replaces one block of the sample with an edited copy of it. */
+function replaceBlock(n: number, change: (b: LooseBlock) => void): LooseEdit {
+  const b = JSON.parse(JSON.stringify(toLoose(sample).blocks![n - 1])) as LooseBlock;
+  change(b);
+  return { edits: [{ action: 'replace', block: n, content: b }] };
+}
+
 const publishable: ReviewOutcome = { verdict: 'publishable', summary: 'Sound.', notes: [], model: 'stand-in' };
 
 function harness(over: Partial<EngineModels> = {}, at = '2026-11-10T10:00:00Z') {
   const sent: ReviewEmail[] = [];
   const linkEmails: LinksEmail[] = [];
-  const calls = { write: 0, review: 0 };
+  const calls = { write: 0, edit: 0, review: 0 };
   const links: string[] = [];
   const models: EngineModels = {
     write: over.write ?? (async (p) => (calls.write++, sampleFor(p))),
+    edit: over.edit ?? (async () => (calls.edit++, { edits: [] })),
     link: over.link ?? (async (p) => (links.push(p), [])),
     review: over.review ?? (async () => (calls.review++, publishable)),
     canReview: over.canReview,
@@ -172,7 +180,7 @@ describe('from topic to review email', () => {
     const [g] = await store.listAllGuides();
     expect([g.title, g.status]).toEqual(['How do I train the sled push without a sled?', 'drafting']);
     expect((await getRun(g.slug))?.stage).toBe('review');
-    expect(h.calls).toEqual({ write: 1, review: 0 });
+    expect(h.calls).toEqual({ write: 1, edit: 0, review: 0 });
 
     h.clock.at = '2026-11-10T11:00:00Z';
     await h.tick();
@@ -189,24 +197,47 @@ describe('from topic to review email', () => {
     expect([first.status, first.guideSlug]).toEqual(['drafted', 'how-do-i-train-the-sled-push-without-a-sled']);
   });
 
-  it('fixes a draft that fails the checks, once', async () => {
-    let n = 0;
+  it('fixes a draft that fails the checks, once, by editing only the block at fault', async () => {
+    const prompts: string[] = [];
     const h = harness({
-      write: async (p) =>
-        sampleFor(p, (d) => {
-          if (n++ === 0) d.blocks![0].text = 'The Men Open sled push is 150 kg including the sled, for 50 metres.';
-        }),
+      write: async (p) => sampleFor(p, (d) => (d.blocks![0].text = 'The Men Open sled push is 150 kg including the sled, for 50 metres.')),
+      edit: async (p) => (prompts.push(p), replaceBlock(1, () => {})),
     });
     await h.tick();
     const [g] = await store.listAllGuides();
-    expect(n).toBe(2);
+    expect(prompts).toHaveLength(1);
+    expect(prompts[0]).toContain('FIX THESE PROBLEMS');
+    expect(prompts[0]).toMatch(/Block 1: .*150 kg/);
     expect(g.revision).toBe(2);
+    expect(g.blocks.slice(1)).toEqual(sample.blocks.slice(1));
     expect((await getRun(g.slug))?.checks?.errors).toEqual([]);
+  });
+
+  it('saves no new revision when a fix changes nothing, and goes on to the review', async () => {
+    const h = harness({ write: async (p) => sampleFor(p, (d) => (d.blocks![0].text = 'The Men Open sled push is 150 kg including the sled.')) });
+    const result = await h.tick();
+    const [g] = await store.listAllGuides();
+    expect(h.calls.edit).toBe(1);
+    expect(g.revision).toBe(1);
+    expect(result.log?.join(' ')).toContain('changed nothing');
+    expect((await getRun(g.slug))?.stage).toBe('review');
+  });
+
+  it('counts an edit that names a block the article lacks as a failed fix, and moves on', async () => {
+    const h = harness({
+      write: async (p) => sampleFor(p, (d) => (d.blocks![0].text = 'The Men Open sled push is 150 kg including the sled.')),
+      edit: async () => ({ edits: [{ action: 'delete', block: 99 }] }),
+    });
+    await h.tick();
+    const [g] = await store.listAllGuides();
+    expect(g.revision).toBe(1);
+    expect((await getRun(g.slug))?.error).toMatch(/fix after checks failed: an edit names block 99/);
   });
 
   it('fixes what the reviewer calls serious, then sends the email with the notes', async () => {
     let reviews = 0;
     const h = harness({
+      edit: async () => replaceBlock(4, (b) => (b.beginner!.rpe = '6')),
       review: async () =>
         reviews++ === 0
           ? { verdict: 'needs-fixes', summary: 'One problem.', notes: [{ block: 3, quote: 'RPE 8', problem: 'Too hard for this set.', severity: 'serious' }], model: 'stand-in' }
@@ -220,12 +251,12 @@ describe('from topic to review email', () => {
     expect(h.sent[0].review && 'notes' in h.sent[0].review ? h.sent[0].review.notes.length : 0).toBe(1);
   });
 
-  it('carries on without the reviewer key, and says so', async () => {
-    const h = harness({ review: async () => ({ skipped: 'the reviewer key (ANTHROPIC_API_KEY) is not set yet' }) });
+  it('carries on when the review is skipped, and says so', async () => {
+    const h = harness({ review: async () => ({ skipped: 'no reviewer is set up' }) });
     await h.tick();
     h.clock.at = '2026-11-10T11:00:00Z';
     await h.tick();
-    expect(buildReviewEmail(h.sent[0]).text).toContain('Second-model review skipped: the reviewer key (ANTHROPIC_API_KEY) is not set yet.');
+    expect(buildReviewEmail(h.sent[0]).text).toContain('Second-model review skipped: no reviewer is set up.');
   });
 
   it('holds the email until the email hours, then sends it', async () => {
@@ -297,12 +328,9 @@ describe('revisions from comments', () => {
   }
 
   it('revises from open comments, resolves them, and emails what changed', async () => {
-    let revisions = 0;
+    const prompts: string[] = [];
     const h = harness({
-      write: async (p) =>
-        p.includes('COMMENTS FROM')
-          ? (revisions++, sampleFor(p, (d) => (d.blocks![3].beginner!.steps![0] = '3 × 15 s wall drive')))
-          : sampleFor(p),
+      edit: async (p) => (prompts.push(p), replaceBlock(4, (b) => (b.beginner!.steps![0] = '3 × 15 s wall drive'))),
     });
     const g = await waitingArticle(h);
     await store.addComment({ slug: g.slug, revision: g.revision, blockIndex: 3, text: 'Make the first wall drive 15 s.', by: 'coach@example.com' });
@@ -313,7 +341,9 @@ describe('revisions from comments', () => {
     h.clock.at = '2026-11-10T13:00:00Z';
     await h.tick();
 
-    expect(revisions).toBe(1);
+    expect(prompts).toHaveLength(1);
+    expect(prompts[0]).toContain('COMMENTS FROM');
+    expect(prompts[0]).toContain('ALLOWED LINKS');
     expect((await store.listComments(g.slug)).map((c) => c.status)).toEqual(['resolved']);
     const revised = h.sent.find((e) => e.kind === 'revised')!;
     expect(revised.changedBlocks).toEqual([4]);
@@ -456,14 +486,15 @@ describe('a tick cut off by the platform', () => {
   });
 
   it('does not retry a cut-off fix every hour: the draft goes on to review, flagged', async () => {
-    let writes = 0;
+    let edits = 0;
     const h = harness({
-      write: (p) => (++writes === 1 ? Promise.resolve(sampleFor(p, (d) => (d.blocks![0].text = 'The Men Open sled push is 150 kg including the sled.'))) : never()),
+      write: async (p) => sampleFor(p, (d) => (d.blocks![0].text = 'The Men Open sled push is 150 kg including the sled.')),
+      edit: () => (edits++, never()),
     });
     await startCutOff(h);
     h.clock.at = '2026-11-10T11:00:00Z';
     await h.tick();
-    expect(writes).toBe(2);
+    expect(edits).toBe(1);
     expect(h.sent.map((e) => e.kind)).toEqual(['ready']);
     expect(h.sent[0].checks?.errors.map((i) => i.code)).toContain('wrong-load');
   });
@@ -503,7 +534,7 @@ describe('a tick cut off by the platform', () => {
     await h.tick();
     expect(h.calls.review).toBe(0);
     expect(h.sent.map((e) => e.kind)).toEqual(['ready']);
-    expect(buildReviewEmail(h.sent[0]).text).toContain('Second-model review skipped: the reviewer key (ANTHROPIC_API_KEY) is not set yet.');
+    expect(buildReviewEmail(h.sent[0]).text).toContain('Second-model review skipped: no reviewer is set up.');
   });
 });
 

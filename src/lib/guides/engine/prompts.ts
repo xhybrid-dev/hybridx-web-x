@@ -5,6 +5,12 @@
 // a request to fix named problems, a revision from Jon's comments, and the
 // review.
 //
+// Only a new draft gets the full brief (the example article, the tools, the
+// calls to action, the published list). A fix or a revision gets the short
+// editContext, the article and what to change, and answers with edits to the
+// blocks that change (EDIT_RULES): it pays for neither the brief again nor
+// the whole article back.
+//
 // Facts are passed per article, from src/lib/facts only, and only those the
 // topic needs: an ATHX article is never given HYROX facts, so it cannot drift
 // into them. Every link the article may use is listed with its exact path.
@@ -86,8 +92,8 @@ function linksFor(published: BriefArticle[]): string {
   return [...SITE_PAGES.map((p) => `${p.route}: ${p.title}`), ...published.map((g) => `/guides/${g.slug}: ${g.title}`)].join('\n');
 }
 
-const OUTPUT_RULES = `Return JSON with:
-- title: the question, or a direct claim, at most 60 characters.
+/** The article's fields and block types: what a draft returns, and what an edited article must still meet. */
+const FORMAT = `- title: the question, or a direct claim, at most 60 characters.
 - description: one or two sentences for search results, at most 160 characters, giving the answer.
 - point: the single point of the article, in one sentence (not shown to readers).
 - blocks: the article, in order. Each block has a "type" and only that type's fields:
@@ -103,13 +109,25 @@ const OUTPUT_RULES = `Return JSON with:
   - cta: variant (one of: ${CTA_IDS.join(', ')}). End with exactly one cta.
 - Text fields may use **bold**, *italic* and [link text](/path) with a path from the allowed links. Nothing else.`;
 
+const OUTPUT_RULES = `Return JSON with:\n${FORMAT}`;
+
+const EDIT_RULES = `THE ARTICLE FORMAT, which the article must still meet after your edits:
+${FORMAT}
+
+Return JSON with only what changes:
+- edits: one entry per block you change, in any order:
+  - {"action": "replace", "block": n, "content": the whole new block} replaces block n.
+  - {"action": "insert-after", "block": n, "content": a new block} adds a block after block n; 0 puts it first.
+  - {"action": "delete", "block": n} removes block n.
+  Block numbers are the ones shown above, before any of your edits. Every block you do not name stays exactly as it is, so name only the blocks that must change.
+- title, description, point: include one only if it must change.`;
+
 /** Published articles as the brief needs them. */
 export type BriefArticle = Subject & Pick<Guide, 'slug'>;
 
-/** The brief for a new article. */
-export function draftPrompt(topic: BriefTopic, published: BriefArticle[]): string {
+/** The question, the topic and its page, the proof element and Jon's note: the lines every brief and edit opens with. */
+function topicLines(topic: BriefTopic): string[] {
   const p = pillarOf(topic.pillar);
-  const related = linkCandidates({ title: topic.question, pillar: topic.pillar, point: topic.note }, published, 3);
   const tool = topic.tool ?? (topic.needs && Object.hasOwn(TOOLS, topic.needs) ? (topic.needs as ToolId) : undefined);
   const proof =
     topic.proof === 'tool' && tool
@@ -122,6 +140,14 @@ export function draftPrompt(topic: BriefTopic, published: BriefArticle[]): strin
     `TOPIC: ${p.name}. Its main page is ${p.page}: link to it once.`,
     `PROOF ELEMENT: ${proof}.`,
     topic.note ? `NOTE FROM THE EDITOR: ${topic.note}` : '',
+  ];
+}
+
+/** The brief for a new article. */
+export function draftPrompt(topic: BriefTopic, published: BriefArticle[]): string {
+  const related = linkCandidates({ title: topic.question, pillar: topic.pillar, point: topic.note }, published, 3);
+  return [
+    ...topicLines(topic),
     '',
     'ALLOWED LINKS (path: title). Use no others:',
     linksFor(published),
@@ -154,10 +180,33 @@ export function draftPrompt(topic: BriefTopic, published: BriefArticle[]): strin
 const numbered = (content: DraftContent) =>
   JSON.stringify({ ...toLoose(content), blocks: toLoose(content).blocks?.map((b, i) => ({ blockNumber: i + 1, ...b })) });
 
-/** Asks for the same article with named problems fixed and nothing else changed. */
-export function fixPrompt(brief: string, content: DraftContent, problems: Pick<Issue, 'message' | 'block'>[]): string {
+/**
+ * What a fix or a revision needs to know besides the article: the topic, the
+ * facts, and (only where links may be added) the allowed links. Not the
+ * example article, the tools, the calls to action or the published list,
+ * which only a new draft needs.
+ */
+export function editContext(topic: BriefTopic, published: BriefArticle[], opts: { links: boolean }): string {
   return [
-    brief,
+    ...topicLines(topic),
+    '',
+    opts.links ? `ALLOWED LINKS (path: title). Use no others:\n${linksFor(published)}` : 'LINKS: keep the links the article has. Add none.',
+    '',
+    'FACTS. Use only these for race standards, loads, distances and product details:',
+    JSON.stringify(factsFor(topic.pillar)),
+  ]
+    .filter((line) => line !== '')
+    .join('\n');
+}
+
+/**
+ * Asks for the named problems to be fixed and nothing else changed. The
+ * problems come from the code checks or the reviewer, and none needs a new
+ * link, so the context is editContext(topic, published, { links: false }).
+ */
+export function fixPrompt(context: string, content: DraftContent, problems: Pick<Issue, 'message' | 'block'>[]): string {
+  return [
+    context,
     '',
     'YOUR DRAFT (blocks numbered from 1):',
     numbered(content),
@@ -165,23 +214,27 @@ export function fixPrompt(brief: string, content: DraftContent, problems: Pick<I
     'FIX THESE PROBLEMS, and change nothing else:',
     problems.map((p) => `- ${p.block ? `Block ${p.block}: ` : ''}${p.message}`).join('\n'),
     '',
-    'Return the whole article again, in the same JSON shape, without the blockNumber fields.',
+    EDIT_RULES,
   ].join('\n');
 }
 
-/** Asks for a revision that does what Jon's comments say, and nothing else. */
-export function revisePrompt(brief: string, content: DraftContent, comments: Pick<GuideComment, 'blockIndex' | 'text'>[]): string {
+/**
+ * Asks for a revision that does what Jon's comments say, and nothing else.
+ * He may ask for a link, so the context is editContext(topic, published, { links: true }).
+ */
+export function revisePrompt(context: string, content: DraftContent, comments: Pick<GuideComment, 'blockIndex' | 'text'>[]): string {
   return [
-    brief,
+    context,
     '',
     'THE CURRENT ARTICLE (blocks numbered from 1):',
     numbered(content),
     '',
-    `COMMENTS FROM ${ARTICLE_REVIEWER.name.toUpperCase()}, THE TRAINER WHO APPROVES EVERY ARTICLE. Do what they ask. They outrank the brief.`,
+    `COMMENTS FROM ${ARTICLE_REVIEWER.name.toUpperCase()}, THE TRAINER WHO APPROVES EVERY ARTICLE. Do what they ask. They outrank everything above.`,
     comments.map((c) => `- ${c.blockIndex === null ? 'Whole article' : `Block ${c.blockIndex + 1}`}: ${c.text}`).join('\n'),
     '',
-    'Change only what the comments ask for. Keep every other block word for word.',
-    'Return the whole article again, in the same JSON shape, without the blockNumber fields.',
+    'Change only what the comments ask for.',
+    '',
+    EDIT_RULES,
   ].join('\n');
 }
 

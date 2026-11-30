@@ -1,14 +1,15 @@
 import {genkit} from 'genkit';
 import {googleAI} from '@genkit-ai/google-genai';
 import dotenv from 'dotenv';
+import { WRITER_MODEL } from './models';
 
 // Load environment variables from .env file for local development
 if (process.env.NODE_ENV !== 'production') {
   dotenv.config({ path: '.env' });
 }
 
-/** The Gemini model behind every ai.generate call: the treadmill generator and the guide writer. */
-export const WRITER_MODEL = 'googleai/gemini-3.5-flash-lite';
+/** Both model names live in ./models, so a page can show them without loading Genkit. */
+export { REVIEWER_MODEL, WRITER_MODEL } from './models';
 
 export const ai = genkit({
   plugins: [googleAI()],

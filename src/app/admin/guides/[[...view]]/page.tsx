@@ -21,6 +21,7 @@ import { appSourceRows, FLAG_WORDS, leadsByGuide, listClicks, performanceRows } 
 import { getAppSignupsBySrc } from '@/lib/marketing-bridge';
 import { guideSrc } from '@/lib/app-links';
 import { engineOn, getEngineStatus, getRun, pipelineStatus } from '@/lib/guides/engine/run';
+import { REVIEWER_MODEL, WRITER_MODEL } from '@/ai/models';
 import { BRIEF_MAX, isDraftable, isEngineSkipped, listTopics } from '@/lib/guides/queue';
 import { DAY_NAMES, describeSlot, nextFreeSlot, type EngineSettings } from '@/lib/guides/slots';
 import {
@@ -778,14 +779,13 @@ async function Settings({ done, error }: { done?: string; error?: string }) {
           {engineOn() ? 'on (CONTENT_ENGINE_MODE is "on")' : 'off. It drafts nothing until CONTENT_ENGINE_MODE is set to "on" in apphosting.yaml.'}
         </p>
         <p>
-          <strong>Second-model reviewer:</strong>{' '}
-          {process.env.ANTHROPIC_API_KEY ? 'key present' : 'no key yet: drafts arrive without the second review, and say so'}
+          <strong>Models:</strong> {WRITER_MODEL.replace(/^googleai\//, '')} writes, {REVIEWER_MODEL.replace(/^googleai\//, '')} reviews, both on GEMINI_API_KEY
         </p>
         <p>
           <a className="underline underline-offset-4" href="/api/admin/engine-check">
             Check the engine
           </a>
-          : says why nothing is being drafted, and tests Gemini with a one-word prompt.
+          : says why nothing is being drafted, and tests the writer and the reviewer with a one-word prompt.
         </p>
       </div>
       <Button type="submit">Save settings</Button>
