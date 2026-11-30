@@ -62,7 +62,8 @@ export default function TermsPage() {
             </li>
             <li>
               The HybridX app at {appHost} is a separate service. Your subscription, billing and cancellation are
-              covered by the terms you accept when you sign up there.
+              covered by the terms you accept when you sign up there. The iPhone app is downloaded from Apple&apos;s App
+              Store, whose terms also apply to the download itself.
             </li>
             <li>
               Our apps for UNA Watch are supplied through the UNA app store, on its terms. Our paperback plans are
@@ -166,7 +167,7 @@ export default function TermsPage() {
             Links to other sites
           </h2>
           <p>
-            We link to other websites, such as event organisers, Amazon and the UNA app store. We do not control
+            We link to other websites, such as event organisers, Amazon, Apple&apos;s App Store and the UNA app store. We do not control
             them and are not responsible for their content or how they use your information.
           </p>
           <p>

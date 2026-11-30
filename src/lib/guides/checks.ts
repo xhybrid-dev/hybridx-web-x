@@ -132,8 +132,11 @@ function checkClaims(units: { block: number; text: string }[]): Issue[] {
   for (const { block, text } of units) {
     const flag = (code: string, message: string) => issues.push({ code, block, message });
     if (/\b(most affordable|cheapest)\b/i.test(text)) flag('claim-superlative', `Say "${APP.affordability}", never "most affordable" or "cheapest".`);
-    if (/\b(app store|google play|play store)\b/i.test(text) && !APP.availability.ios && !APP.availability.android) {
-      flag('claim-stores', 'The store apps are not published: do not send readers to an app store.');
+    if (/\bapp store\b/i.test(text) && !APP.availability.ios) {
+      flag('claim-stores', 'The iPhone app is not published: do not send readers to the App Store.');
+    }
+    if (/\b(google play|play store)\b/i.test(text) && !APP.availability.android) {
+      flag('claim-stores', 'The Android app is not published: do not send readers to Google Play.');
     }
     if (/\b(official partner|officially endorsed|endorsed by|in partnership with|partnered with)\b/i.test(text)) flag('claim-partner', 'HybridX is independent of HYROX and ATHX.');
     if (/\bguarantee/i.test(text)) flag('claim-guarantee', 'No guarantees of results.');

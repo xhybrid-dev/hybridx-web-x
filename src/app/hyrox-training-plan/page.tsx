@@ -9,6 +9,7 @@ import { createCourseSchema, createFAQSchema, OG_DEFAULTS, TWITTER_DEFAULTS } fr
 import { Download, CheckCircle, ArrowRight, Users, Calendar, Zap } from 'lucide-react';
 
 import JsonLd from '@/components/JsonLd';
+import AppStoreBadge from '@/components/AppStoreBadge';
 export const metadata: Metadata = {
   title: '12-Week HYROX Plan Structure & Phases',
   description:
@@ -347,7 +348,7 @@ export default function HyroxTrainingPlan() {
               </Link>
             </div>
             <p className="text-sm text-muted-foreground font-body mt-5">
-              Or <TrackedLink href="/app" event="cta_app_click" eventParams={{ location: 'guide_training_plan' }} className="text-accent-ink hover:underline font-semibold">use the HybridX app</TrackedLink> — structured programmes, session logging and Edge Coach for £5/month.
+              Or <TrackedLink href="/app" event="cta_app_click" eventParams={{ location: 'guide_training_plan' }} className="text-accent-ink hover:underline font-semibold">use the HybridX app</TrackedLink> (on iPhone and the web) — structured programmes, session logging and Edge Coach for £5/month.
             </p>
           </div>
         </section>
@@ -368,6 +369,7 @@ export default function HyroxTrainingPlan() {
               <Button size="lg" variant="outline" className="bg-transparent border-white/30 text-white hover:bg-white/10 hover:text-white font-headline text-lg px-8 py-6" asChild>
                 <TrackedLink href="/app" event="cta_app_click" eventParams={{ location: 'guide_training_plan_final' }}>Use the App — £5/mo</TrackedLink>
               </Button>
+              <AppStoreBadge location="guide_training_plan_final" height={56} />
             </div>
           </div>
         </section>

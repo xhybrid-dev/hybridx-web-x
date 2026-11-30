@@ -15,6 +15,7 @@ import { createFAQSchema, OG_DEFAULTS, TWITTER_DEFAULTS } from '@/lib/seo';
 import { fetchHyroxEvents, type HyroxEvent } from '@/lib/hyrox-events';
 
 import JsonLd from '@/components/JsonLd';
+import AppStoreBadge from '@/components/AppStoreBadge';
 // Events change infrequently — revalidate hourly instead of blocking every
 // request on the Google Sheet fetch.
 export const revalidate = 3600;
@@ -174,6 +175,10 @@ const AppUpsellSection = () => (
           <Button size="lg" asChild className="mt-6 bg-accent text-accent-foreground hover:bg-accent/90">
             <TrackedLink href="/app" event="cta_app_click" eventParams={{ location: 'free_plan_upsell' }}>See the app</TrackedLink>
           </Button>
+          <div className="mt-4 flex flex-col items-center gap-2">
+            <p className="text-sm text-muted-foreground font-body">Now on iPhone</p>
+            <AppStoreBadge location="free_plan_upsell" height={44} />
+          </div>
         </Card>
       </div>
     </section>

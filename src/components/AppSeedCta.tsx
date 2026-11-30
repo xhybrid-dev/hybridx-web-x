@@ -1,5 +1,6 @@
 import { ArrowRight } from 'lucide-react';
 import TrackedLink from '@/components/TrackedLink';
+import AppStoreBadge from '@/components/AppStoreBadge';
 import { APP, appPriceLabel } from '@/lib/facts/product';
 import { appSignupHref, type AppSeed } from '@/lib/app-seed';
 
@@ -43,6 +44,12 @@ export default function AppSeedCta({ seed, heading, body, location, choices, lab
           </TrackedLink>
         ))}
       </div>
+      {APP.availability.ios && (
+        <div className="mt-5 flex flex-col items-start gap-2 border-t pt-5 sm:flex-row sm:items-center sm:gap-4">
+          <AppStoreBadge location={`${location}_ios`} height={40} />
+          <p className="font-body text-sm text-muted-foreground">Then train on your iPhone: sign in with the same account.</p>
+        </div>
+      )}
     </section>
   );
 }

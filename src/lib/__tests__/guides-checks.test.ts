@@ -86,7 +86,7 @@ describe('product claims', () => {
     ['It costs £4.99 a month.', 'claim-price'],
     ['Start a 30-day free trial.', 'claim-trial'],
     ['Your first month free.', 'claim-trial'],
-    ['Download it from the App Store.', 'claim-stores'],
+    ['Download it from Google Play.', 'claim-stores'],
     ['Join our 2,000 app users.', 'claim-users'],
     ['HybridX is an official partner of HYROX.', 'claim-partner'],
     ['Guaranteed to take ten minutes off your time.', 'claim-guarantee'],

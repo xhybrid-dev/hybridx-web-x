@@ -15,13 +15,14 @@ import {
 import { createMetadata, createFAQSchema } from '@/lib/seo';
 
 import JsonLd from '@/components/JsonLd';
+import AppStoreBadge from '@/components/AppStoreBadge';
 // Every "Start your free trial" here goes straight to the app's sign-up form.
 const APP_URL = APP_SIGNUP_URL;
 
 export const metadata = createMetadata({
   title: { absolute: 'HybridX App: HYROX & Hybrid Training, £5/month' },
   description:
-    'Daily workouts, program library, and an AI training coach — built for Hyrox and hybrid athletes. 14-day free trial, cancel anytime in two clicks.',
+    'Daily workouts, program library, and an AI training coach — built for Hyrox and hybrid athletes. Now on iPhone and the web. 14-day free trial, cancel anytime in two clicks.',
   path: '/app',
   keywords: ['hyrox training app', 'hybrid training app', 'hyrox app', 'hyrox coaching app'],
 });
@@ -44,8 +45,8 @@ const features = [
   },
   {
     icon: Smartphone,
-    title: 'Works anywhere',
-    description: 'Fully web-based — open app.hybridx.club on your phone, bookmark it, and it works like an app with no download required.',
+    title: 'On iPhone and the web',
+    description: 'Download HybridX free from the App Store on your iPhone, or open app.hybridx.club in any browser. One account, the same training on both.',
   },
 ];
 
@@ -68,16 +69,34 @@ const faqs = [
   },
   {
     question: 'What devices does it work on?',
-    answer: 'Any device with a browser — phone, tablet, or desktop. It\'s a web app, so there\'s nothing to install or update.',
+    answer: 'iPhone, with the HybridX app from the App Store, and any device with a browser (Android, tablet or desktop) at app.hybridx.club. Your account, plan and logged sessions are the same on both.',
+  },
+  {
+    question: 'Is there an iPhone app?',
+    answer: 'Yes. HybridX is a free download on the App Store. Start your membership and free trial here on the website, then sign in on your iPhone with the same account.',
   },
 ];
 
 const faqSchema = createFAQSchema(faqs);
 
+// The iPhone app as Google reads it. No price here: the download is free and
+// the membership is bought on the website, never in the app.
+const iosAppSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'MobileApplication',
+  name: 'HybridX Club',
+  operatingSystem: 'iOS',
+  applicationCategory: 'HealthApplication',
+  installUrl: APP.appStoreUrl,
+  sameAs: APP.appStoreUrl,
+  offers: { '@type': 'Offer', price: '0', priceCurrency: 'GBP' },
+};
+
 export default function AppLandingPage() {
   return (
     <div className="flex flex-col min-h-screen bg-background text-foreground">
       <JsonLd data={faqSchema} />
+      <JsonLd data={iosAppSchema} />
       <Header />
       <main id="main-content" tabIndex={-1}>
         {/* Hero */}
@@ -103,6 +122,13 @@ export default function AppLandingPage() {
                   <Button size="lg" variant="outline" asChild>
                     <Link href="#pricing">See Pricing</Link>
                   </Button>
+                </div>
+                <div className="mt-6 flex flex-col items-center gap-3 sm:flex-row lg:items-center lg:justify-start justify-center">
+                  <AppStoreBadge location="app_page_hero" height={48} />
+                  <p className="font-body text-sm text-muted-foreground text-center sm:text-left">
+                    <span className="font-semibold text-foreground">Now on iPhone.</span> Free download;
+                    <br className="hidden sm:inline" /> sign in with your HybridX account.
+                  </p>
                 </div>
                 <p className="mt-5 font-body text-sm text-muted-foreground">
                   Already a member?{' '}
@@ -159,8 +185,8 @@ export default function AppLandingPage() {
               ))}
             </ul>
             <p className="mt-6 text-center font-body text-sm text-muted-foreground">
-              The programmes are fixed plans you follow day by day. It runs in your browser on any device, so there is nothing to
-              install.
+              The programmes are fixed plans you follow day by day. Train in the iPhone app, or in your browser on any other
+              device.
             </p>
           </div>
         </section>
@@ -215,6 +241,10 @@ export default function AppLandingPage() {
                     Already a member?{' '}
                     <a href={APP_LOGIN_URL} className="font-semibold text-foreground underline underline-offset-4">Log in</a>
                   </p>
+                  <div className="mt-6 border-t pt-6 flex flex-col items-center gap-2">
+                    <p className="font-body text-sm text-muted-foreground">Then train on your iPhone</p>
+                    <AppStoreBadge location="app_page_pricing" height={44} />
+                  </div>
                 </CardContent>
               </Card>
             </div>

@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 
 import JsonLd from '@/components/JsonLd';
+import AppStoreBadge from '@/components/AppStoreBadge';
 export const metadata: Metadata = {
   title: 'How to Train for HYROX: The Complete Guide',
   description:
@@ -400,7 +401,7 @@ export default function HowToTrainForHyrox() {
               </Link>
             </div>
             <p className="text-sm text-muted-foreground font-body mt-5">
-              Or <TrackedLink href="/app" event="cta_app_click" eventParams={{ location: 'guide_how_to_train' }} className="text-accent-ink hover:underline font-semibold">access every session through the HybridX app</TrackedLink> — structured training, tracked progress, and coaching for £5/month.
+              Or <TrackedLink href="/app" event="cta_app_click" eventParams={{ location: 'guide_how_to_train' }} className="text-accent-ink hover:underline font-semibold">access every session through the HybridX app</TrackedLink> (on iPhone and the web) — structured training, tracked progress, and coaching for £5/month.
             </p>
           </div>
         </section>
@@ -421,6 +422,7 @@ export default function HowToTrainForHyrox() {
               <Button size="lg" variant="outline" className="bg-transparent border-white/30 text-white hover:bg-white/10 hover:text-white font-headline text-lg px-8 py-6" asChild>
                 <TrackedLink href="/app" event="cta_app_click" eventParams={{ location: 'guide_how_to_train_final' }}>Try the App — £5/mo</TrackedLink>
               </Button>
+              <AppStoreBadge location="guide_how_to_train_final" height={56} />
             </div>
           </div>
         </section>
