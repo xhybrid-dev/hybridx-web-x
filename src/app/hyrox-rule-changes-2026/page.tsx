@@ -43,6 +43,7 @@ import ShareRow from '@/components/hyrox-rules/ShareRow';
 import RaceCardGate from '@/components/hyrox-rules/RaceCardGate';
 
 import JsonLd from '@/components/JsonLd';
+import AppStoreBadge from '@/components/AppStoreBadge';
 const PATH = '/hyrox-rule-changes-2026';
 const PUBLISHED = '2026-08-02';
 
@@ -622,6 +623,7 @@ export default function HyroxRuleChanges2026() {
                   Start your 14-day free app trial <ArrowRight className="ml-2 h-4 w-4" />
                 </TrackedLink>
               </Button>
+              <AppStoreBadge location="rules_2026_footer_cta" height={56} />
               <Button
                 size="lg"
                 variant="outline"

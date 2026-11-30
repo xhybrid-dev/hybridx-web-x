@@ -165,9 +165,10 @@ describe('product facts', () => {
     expect(appPriceLabel('words')).toBe('£5 a month');
   });
 
-  it('does not list the store apps as available while they are unpublished', () => {
-    // Flip APP.availability when they are in the stores, and this with it.
-    expect(APP.availability).toEqual({ web: true, ios: false, android: false });
+  it('lists only the store apps that are published', () => {
+    // iPhone since 30 November 2026; flip android, and this, when it is in Google Play.
+    expect(APP.availability).toEqual({ web: true, ios: true, android: false });
+    expect(APP.appStoreUrl).toMatch(/^https:\/\/apps\.apple\.com\/app\/[a-z0-9-]+\/id\d+$/);
   });
 });
 

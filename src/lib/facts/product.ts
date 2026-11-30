@@ -38,12 +38,14 @@ export const APP = {
     "the ATHX 2027 twelve-week plan, in Men's and Women's editions with Lite, ATHX and Pro loads",
   ],
   /**
-   * Where it can be used today. The iOS and Android apps are built
-   * (xhybrid-dev/hybridx-app) but not yet published. They never sell a
-   * membership: purchase is on the website only. Flip these when they are in
-   * the stores; store badges and links read them.
+   * Where it can be used today. The iPhone app is on the App Store (owner,
+   * 30 November 2026); Android is built but not yet published. The store apps
+   * never sell a membership: they are a free download you sign in to, and
+   * purchase is on the website only. Store badges and links read these.
    */
-  availability: { web: true, ios: false, android: false },
+  availability: { web: true, ios: true, android: false },
+  /** The App Store listing. iPhone only: there is no iPad build. */
+  appStoreUrl: 'https://apps.apple.com/app/hybridx-club/id6835950922',
 } as const;
 
 /** "£5/month", "£5 a month": the price as copy writes it. */

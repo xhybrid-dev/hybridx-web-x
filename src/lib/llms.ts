@@ -118,7 +118,8 @@ ${ATHLETES.wording}.
 - Overview and pricing: ${SITE}/app
 - Log in: https://app.hybridx.club/login
 - Price: £${APP.pricePence / 100}/month, ${APP.trialDays}-day free trial
-- Description: a web app that works on any device: daily workouts, a programme library,
+- iPhone app: ${APP.appStoreUrl} (free download; sign in with a HybridX account)
+- Description: an iPhone app and a web app for any other device: daily workouts, a programme library,
   session logging, race-date alignment and Edge Coach, an AI coach for technique, pacing and
   plan questions. It uses fixed programmes. There is no published count of app users.
 - Positioning: very affordable structured HYROX and hybrid training.

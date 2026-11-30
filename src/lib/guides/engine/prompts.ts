@@ -50,7 +50,7 @@ export function factsFor(pillar: PillarId): Record<string, unknown> {
   const product = {
     app: `${APP.name}: ${appPriceLabel()}, ${APP.trialDays}-day free trial, describe the price as "${APP.affordability}"`,
     appIncludes: APP.includes,
-    storeApps: APP.availability.ios || APP.availability.android ? 'available' : 'not published: never send readers to an app store',
+    storeApps: `${APP.availability.ios ? 'iPhone app on the App Store (a free download; the membership is bought on hybridx.club, never in the app)' : 'no iPhone app'}; ${APP.availability.android ? 'Android app on Google Play' : 'no Android app: never mention Google Play'}`,
     athletes: ATHLETES.wording,
     notClaimed: NOT_CLAIMED.map((c) => c.claim),
   };

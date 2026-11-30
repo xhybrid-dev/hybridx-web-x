@@ -6,6 +6,7 @@ import Link from 'next/link';
 import StandaloneBar from '@/components/StandaloneBar';
 import ConsentSettingsButton from '@/components/consent/ConsentSettingsButton';
 import TrackedLink from '@/components/TrackedLink';
+import AppStoreBadge from '@/components/AppStoreBadge';
 import { appSignupHref, seedForAthx } from '@/lib/app-seed';
 import { books } from '@/lib/books';
 import { AFFILIATE_DISCLOSURE } from '@/components/AffiliateDisclosure';
@@ -527,6 +528,7 @@ export default function AthxFunnelPage() {
               The ATHX 2027 plan is in the HybridX app as well: twelve weeks with Lite, ATHX or Pro
               loads, lined up to your event date, and every day&rsquo;s session, fuelling and
               recovery on your phone. {APP.trialDays}-day free trial, then {appPriceLabel('words')}.
+              Choose your edition to start, then train on your iPhone with the HybridX app.
             </p>
             <div className={styles.appChoices}>
               {(['men', 'women'] as const).map((edition) => (
@@ -540,6 +542,9 @@ export default function AthxFunnelPage() {
                   {edition === 'men' ? 'Men’s edition' : 'Women’s edition'}
                 </TrackedLink>
               ))}
+            </div>
+            <div style={{ marginTop: 16 }}>
+              <AppStoreBadge location="athx_page_app" height={44} />
             </div>
             <div className={styles.linkList}>
               <a className={styles.textLink} href="/calculators/week-planner?goal=athx">

@@ -143,6 +143,7 @@ export default function EntrySection({ mode }: { mode: 'entry' | 'page' }) {
                   <TrackedLink href={APP.url} className="text-white underline">
                     app
                   </TrackedLink>{' '}
+                  (also <a href={APP.appStoreUrl} className="text-white underline">on the App Store</a>){' '}
                   or the{' '}
                   <a href="/calculators" className="text-white underline">
                     free tools

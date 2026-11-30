@@ -131,7 +131,8 @@ export default function BooksPage() {
               Prefer training day-by-day with tracking built in? Try{' '}
               <TrackedLink href="/app" event="cta_app_click" eventParams={{ location: 'books_page' }} className="text-accent-ink hover:underline font-semibold">
                 the HybridX app
-              </TrackedLink>
+              </TrackedLink>{' '}
+              on iPhone or the web
               , or get the{' '}
               <TrackedLink href="/free-hyrox-plan" event="cta_free_plan_click" eventParams={{ location: 'books_page' }} className="text-accent-ink hover:underline font-semibold">
                 free 12-week PDF plan

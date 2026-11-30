@@ -5,8 +5,9 @@
 // facts, and can be compared variant against variant. docs/content-engine-plan.md,
 // section 7.2.
 //
-// Each sends people to a page on this site, never to an app store: the store
-// apps sell nothing (src/lib/facts/product.ts, APP.availability). The ATHX one
+// Each sends people to a page on this site, never straight to an app store: the
+// store apps sell nothing (src/lib/facts/product.ts, APP.availability), so the
+// reader starts on /app, where the App Store badge sits beside the trial. The ATHX one
 // lands on the ATHX page's app section, where an edition button carries the
 // reader into the app's sign-up with the ATHX plan picked (src/lib/app-seed.ts)
 // and the article's src still attached.
@@ -37,7 +38,7 @@ export const CTAS: Record<CtaId, Cta> = {
   },
   app: {
     headline: 'Train it with HybridX',
-    body: `Daily workouts, a programme library and Edge Coach for your questions. Very affordable at ${appPriceLabel('words')}, with a ${APP.trialDays}-day free trial.`,
+    body: `Daily workouts, a programme library and Edge Coach for your questions, on iPhone or in your browser. Very affordable at ${appPriceLabel('words')}, with a ${APP.trialDays}-day free trial.`,
     href: APP.page,
     label: 'See the app',
   },

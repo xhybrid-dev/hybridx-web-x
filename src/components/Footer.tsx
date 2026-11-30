@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { Instagram } from 'lucide-react';
 import ConsentSettingsButton from '@/components/consent/ConsentSettingsButton';
 import { footerColumns } from '@/lib/site-nav';
+import AppStoreBadge from '@/components/AppStoreBadge';
 
 export default function Footer() {
   const columns = footerColumns();
@@ -38,7 +39,8 @@ export default function Footer() {
           <div className="text-sm text-muted-foreground font-body">
              <span>&copy; {new Date().getFullYear()} HybridX.Club. All rights reserved.</span>
           </div>
-          <div className="mt-4 flex space-x-4 sm:mt-0">
+          <div className="mt-4 flex items-center gap-4 sm:mt-0">
+            <AppStoreBadge location="footer" height={36} />
             <Link href="https://www.instagram.com/hybridx.club" target="_blank" rel="noopener noreferrer" className="text-muted-foreground hover:text-accent-ink transition-colors">
               <Instagram className="h-5 w-5" />
               <span className="sr-only">Instagram</span>

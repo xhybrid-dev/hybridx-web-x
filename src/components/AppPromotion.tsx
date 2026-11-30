@@ -3,6 +3,7 @@ import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import { Smartphone, CheckCircle, BarChart2, Zap, ArrowRight } from 'lucide-react';
 import TrackedLink from '@/components/TrackedLink';
+import AppStoreBadge from '@/components/AppStoreBadge';
 
 const appFeatures = [
     { icon: Zap, text: "Get your daily workout, instantly. No distractions." },
@@ -21,7 +22,7 @@ export default function AppPromotion() {
               For the Digital Athlete: <span className="text-accent-ink">Your Coach In Your Pocket.</span>
             </h2>
             <p className="text-lg text-muted-foreground font-body mb-8">
-              Get exactly what you need to know, with nothing you don't. Our app delivers your daily plan with zero fluff, so you can focus on the work.
+              Get exactly what you need to know, with nothing you don't. Our app delivers your daily plan with zero fluff, so you can focus on the work. Now on iPhone, and in any browser.
             </p>
             <div className="space-y-3 mb-10 text-left">
                 {appFeatures.map((feature, index) => (
@@ -31,6 +32,7 @@ export default function AppPromotion() {
                     </div>
                 ))}
             </div>
+            <div className="flex flex-col sm:flex-row items-center gap-4 justify-center md:justify-start">
             <Button size="lg" className="bg-primary text-primary-foreground hover:bg-primary/90 shadow-lg transform hover:scale-105 transition-transform duration-200" asChild>
               <TrackedLink
                 href="/app"
@@ -40,6 +42,8 @@ export default function AppPromotion() {
                 <Smartphone className="mr-2 h-5 w-5" /> See the App <ArrowRight className="ml-2 h-5 w-5" />
               </TrackedLink>
             </Button>
+            <AppStoreBadge location="app_promotion" height={48} />
+            </div>
           </div>
           <div className="md:w-1/2 mt-8 md:mt-0">
             <div className="relative aspect-[16/10] rounded-xl shadow-2xl overflow-hidden group">
