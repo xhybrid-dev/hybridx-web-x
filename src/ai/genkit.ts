@@ -8,7 +8,7 @@ if (process.env.NODE_ENV !== 'production') {
 }
 
 /** The Gemini model behind every ai.generate call: the treadmill generator and the guide writer. */
-export const WRITER_MODEL = 'googleai/gemini-3.5-flash';
+export const WRITER_MODEL = 'googleai/gemini-3.5-flash-lite';
 
 export const ai = genkit({
   plugins: [googleAI()],
