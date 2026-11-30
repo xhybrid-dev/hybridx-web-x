@@ -1,28 +1,27 @@
 // src/lib/guides/engine/models.ts
 //
 // The model calls the engine makes, behind one interface so the state
-// machine can be tested with stand-ins:
+// machine can be tested with stand-ins. All go through the site's Genkit setup
+// (src/ai/genkit.ts, where both models are chosen), with the coaching bible as
+// the system instruction and structured output:
 //
-//   write   Gemini, through the site's existing Genkit setup (src/ai/genkit.ts,
-//           where its model is chosen), with the coaching bible as the system
-//           instruction and structured output. Drafts, fixes and revisions.
-//   link    the same, for where links to a new article go in older ones.
-//   review  Claude, through the Anthropic SDK and the same model and pattern as
-//           the monthly analytics review. Lists problems, never rewrites.
+//   write   the writer (WRITER_MODEL): a new article, whole.
+//   edit    the writer: a fix or a revision, as edits to named blocks only, so
+//           a block it does not name cannot change (shape.ts, applyEdits).
+//   link    the writer: where links to a new article go in older ones.
+//   review  the reviewer (REVIEWER_MODEL), a stronger thinking model than the
+//           writer. Lists problems, never rewrites.
 //
-// Writer and reviewer are different model families on purpose: a second model
-// catches what the first one is blind to. The review is optional: without
-// ANTHROPIC_API_KEY it is skipped and the review email says so.
+// Until 30 November 2026 the reviewer was Claude Opus, a different model
+// family on purpose; Jon moved it to Gemini to cut the cost of each review.
 
-import Anthropic from '@anthropic-ai/sdk';
 import { z as gz } from 'genkit';
 import { z } from 'zod';
-import { ai } from '@/ai/genkit';
-import { MODEL as CLAUDE_MODEL } from '@/lib/plan-finder/monthly-review';
+import { ai, REVIEWER_MODEL } from '@/ai/genkit';
 import { BIBLE } from '../bible';
 import { REVIEWER_SYSTEM } from './prompts';
 import type { LinkSuggestion } from '../backlinks';
-import type { LooseDraft } from './shape';
+import type { LooseDraft, LooseEdit } from './shape';
 
 export interface ReviewNote {
   /** 1-based block number; 0 for the whole article. */
@@ -43,6 +42,8 @@ export type ReviewOutcome = ModelReview | { skipped: string };
 
 export interface EngineModels {
   write(prompt: string): Promise<LooseDraft>;
+  /** A fix or a revision: only the blocks that change. */
+  edit(prompt: string): Promise<LooseEdit>;
   /** Where links to a new article would read naturally in older ones. */
   link(prompt: string): Promise<LinkSuggestion[]>;
   review(prompt: string): Promise<ReviewOutcome>;
@@ -65,30 +66,43 @@ const LooseOptionZ = gz.object({
   rest: gz.string().optional(),
 });
 
+const LooseBlockZ = gz.object({
+  type: gz.enum(['heading', 'paragraph', 'list', 'callout', 'workout', 'table', 'calculator', 'cta', 'faq', 'sources']),
+  level: gz.number().optional(),
+  text: gz.string().optional(),
+  ordered: gz.boolean().optional(),
+  items: gz.array(gz.string()).optional(),
+  kind: gz.enum(['tip', 'warning']).optional(),
+  title: gz.string().optional(),
+  goal: gz.string().optional(),
+  beginner: LooseOptionZ.optional(),
+  racePace: LooseOptionZ.optional(),
+  notes: gz.string().optional(),
+  caption: gz.string().optional(),
+  header: gz.array(gz.string()).optional(),
+  rows: gz.array(gz.array(gz.string())).optional(),
+  tool: gz.string().optional(),
+  variant: gz.string().optional(),
+  faq: gz.array(gz.object({ question: gz.string(), answer: gz.string() })).optional(),
+  sources: gz.array(gz.object({ title: gz.string(), publisher: gz.string().optional(), url: gz.string().optional() })).optional(),
+});
+
 const LooseDraftZ = gz.object({
   title: gz.string(),
   description: gz.string(),
   point: gz.string(),
-  blocks: gz.array(
+  blocks: gz.array(LooseBlockZ),
+});
+
+const LooseEditZ = gz.object({
+  title: gz.string().optional(),
+  description: gz.string().optional(),
+  point: gz.string().optional(),
+  edits: gz.array(
     gz.object({
-      type: gz.enum(['heading', 'paragraph', 'list', 'callout', 'workout', 'table', 'calculator', 'cta', 'faq', 'sources']),
-      level: gz.number().optional(),
-      text: gz.string().optional(),
-      ordered: gz.boolean().optional(),
-      items: gz.array(gz.string()).optional(),
-      kind: gz.enum(['tip', 'warning']).optional(),
-      title: gz.string().optional(),
-      goal: gz.string().optional(),
-      beginner: LooseOptionZ.optional(),
-      racePace: LooseOptionZ.optional(),
-      notes: gz.string().optional(),
-      caption: gz.string().optional(),
-      header: gz.array(gz.string()).optional(),
-      rows: gz.array(gz.array(gz.string())).optional(),
-      tool: gz.string().optional(),
-      variant: gz.string().optional(),
-      faq: gz.array(gz.object({ question: gz.string(), answer: gz.string() })).optional(),
-      sources: gz.array(gz.object({ title: gz.string(), publisher: gz.string().optional(), url: gz.string().optional() })).optional(),
+      action: gz.enum(['replace', 'insert-after', 'delete']),
+      block: gz.number().int(),
+      content: LooseBlockZ.optional(),
     }),
   ),
 });
@@ -102,6 +116,17 @@ async function write(prompt: string): Promise<LooseDraft> {
   });
   if (!output) throw new Error('The drafting model returned nothing usable');
   return output as LooseDraft;
+}
+
+async function edit(prompt: string): Promise<LooseEdit> {
+  const { output } = await ai.generate({
+    system: BIBLE,
+    prompt,
+    output: { schema: LooseEditZ },
+    config: { temperature: 0.3 },
+  });
+  if (!output) throw new Error('The drafting model returned no edits');
+  return output as LooseEdit;
 }
 
 const LinksZ = gz.object({
@@ -128,32 +153,20 @@ async function ping(): Promise<void> {
   await ai.generate({ prompt: 'Reply with the single word OK.', config: { temperature: 0 } });
 }
 
-/* ── Claude: the reviewer ───────────────────────────────────────────────── */
+/* ── Gemini: the reviewer ──────────────────────────────────────────────── */
 
-const str = { type: 'string' };
-const REVIEW_SCHEMA = {
-  type: 'object',
-  additionalProperties: false,
-  required: ['verdict', 'summary', 'notes'],
-  properties: {
-    verdict: { type: 'string', enum: ['publishable', 'needs-fixes'] },
-    summary: str,
-    notes: {
-      type: 'array',
-      items: {
-        type: 'object',
-        additionalProperties: false,
-        required: ['block', 'quote', 'problem', 'severity'],
-        properties: {
-          block: { type: 'integer' },
-          quote: str,
-          problem: str,
-          severity: { type: 'string', enum: ['serious', 'minor'] },
-        },
-      },
-    },
-  },
-};
+const ReviewOutZ = gz.object({
+  verdict: gz.enum(['publishable', 'needs-fixes']),
+  summary: gz.string(),
+  notes: gz.array(
+    gz.object({
+      block: gz.number().int(),
+      quote: gz.string(),
+      problem: gz.string(),
+      severity: gz.enum(['serious', 'minor']),
+    }),
+  ),
+});
 
 const ReviewZ = z.object({
   verdict: z.enum(['publishable', 'needs-fixes']),
@@ -163,26 +176,29 @@ const ReviewZ = z.object({
     .transform((n) => n.slice(0, 10)),
 });
 
+/** The reviewer's name as the review email shows it. */
+export const REVIEWER_NAME = REVIEWER_MODEL.replace(/^googleai\//, '');
+
 async function review(prompt: string): Promise<ReviewOutcome> {
-  if (!process.env.ANTHROPIC_API_KEY) return { skipped: 'the reviewer key (ANTHROPIC_API_KEY) is not set yet' };
-  const client = new Anthropic();
-  const response = await client.beta.messages.create({
-    model: CLAUDE_MODEL,
-    max_tokens: 16000,
-    // Adaptive thinking is always on for this model; effort sets its depth.
-    // A review that misses a factual error costs more than the extra thought.
-    output_config: { effort: 'high', format: { type: 'json_schema', schema: REVIEW_SCHEMA } },
-    // If the model declines, the API retries on its recommended fallback instead of failing.
-    betas: ['server-side-fallback-2026-07-01'],
-    fallbacks: 'default',
+  // No temperature and no thinking level: the reviewer thinks as much as it
+  // judges the draft needs. Its thinking is billed as output.
+  const { output } = await ai.generate({
+    model: REVIEWER_MODEL,
     system: REVIEWER_SYSTEM + BIBLE,
-    messages: [{ role: 'user', content: prompt }],
+    prompt,
+    output: { schema: ReviewOutZ },
   });
-  if (response.stop_reason === 'refusal') throw new Error(`the reviewer declined (${response.stop_details?.category ?? 'no category'})`);
-  if (response.stop_reason === 'max_tokens') throw new Error("the reviewer's reply was cut off");
-  const text = response.content.find((b) => b.type === 'text');
-  if (!text || text.type !== 'text') throw new Error('no text in the review');
-  return { ...ReviewZ.parse(JSON.parse(text.text)), model: response.model };
+  if (!output) throw new Error('the reviewer returned nothing usable');
+  return { ...ReviewZ.parse(output), model: REVIEWER_NAME };
 }
 
-export const liveModels: EngineModels = { write, link, review, ping, canReview: () => !!process.env.ANTHROPIC_API_KEY };
+/**
+ * The smallest possible call to the reviewer, for the engine check: a new
+ * model name that Google does not recognise shows here at once, instead of as
+ * three failed reviews on the next draft.
+ */
+export async function pingReviewer(): Promise<void> {
+  await ai.generate({ model: REVIEWER_MODEL, prompt: 'Reply with the single word OK.' });
+}
+
+export const liveModels: EngineModels = { write, edit, link, review, ping };

@@ -188,14 +188,22 @@ AI-drafted, reviewed and approved by Jon before publishing.
     - the starting topics are `candidates.ts`, seeded once into `guideTopics`.
   - **Tests** use stand-in models (`guides-engine.test.ts`); `run.ts` never
     imports a model SDK, only `live.ts` does.
-  - **The reviewer key,** `ANTHROPIC_API_KEY`, is optional: without it drafts
-    arrive marked "second review skipped". Bind it in `apphosting.yaml` only
-    after the secret exists and is granted.
+  - **Two models, both Gemini on `GEMINI_API_KEY`** (`src/ai/models.ts`):
+    `WRITER_MODEL` (flash-lite) drafts, fixes, revises and suggests links;
+    `REVIEWER_MODEL` (`gemini-4-hydrogen`) reviews. Claude Opus reviewed until
+    30 November 2026, when Jon moved the review to Gemini for cost;
+    `ANTHROPIC_API_KEY` now serves only the monthly plan-finder review. Both
+    models spend the same prepaid credits, so an empty balance stops both.
+  - **A fix or a revision returns edits, not the article** (`applyEdits` in
+    `shape.ts`): a block it does not name stays exactly as it was, Jon's coach
+    notes included, and an edit naming a block that does not exist is a failed
+    fix. It is sent `editContext`, not the brief: only a new draft pays for the
+    example article, the tools, the calls to action and the published list.
   - **When it stops drafting,** open `/api/admin/engine-check` (signed in;
-    linked from the queue and settings). It pings Gemini with one word and
-    names the likely cause (`diagnose.ts`): settings, scheduling, gemini, time
-    limit, code, reviewer, queue, or `waiting`, a full pipeline, which is by
-    design. With nobody reviewing, the engine stops at two drafts.
+    linked from the queue and settings). It pings the writer and the reviewer
+    with one word and names the likely cause (`diagnose.ts`): settings,
+    scheduling, gemini, time limit, code, reviewer, queue, or `waiting`, a full
+    pipeline, which is by design. With nobody reviewing, the engine stops at two drafts.
   - **An outage must not use up the queue:** a draft that throws counts
     against its topic only if that ping still works. The ping must not cap
     output tokens (a thinking model spends them thinking and answers empty).

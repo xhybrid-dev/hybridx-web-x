@@ -1,8 +1,8 @@
 import { NextResponse } from 'next/server';
-import { WRITER_MODEL } from '@/ai/genkit';
+import { REVIEWER_MODEL, WRITER_MODEL } from '@/ai/genkit';
 import { getAdminSession } from '@/lib/admin-auth';
 import { diagnose, engineSkipped, type EngineSnapshot } from '@/lib/guides/engine/diagnose';
-import { liveModels } from '@/lib/guides/engine/models';
+import { liveModels, pingReviewer } from '@/lib/guides/engine/models';
 import { getEngineStatus, getLockedUntil, listActiveRuns, pipelineStatus } from '@/lib/guides/engine/run';
 import { isDraftable, listTopics } from '@/lib/guides/queue';
 import { getEngineSettings, listAllGuides } from '@/lib/guides/store';
@@ -11,11 +11,12 @@ import { getEngineSettings, listAllGuides } from '@/lib/guides/store';
  * Admin-only drafting-engine diagnostic (src/lib/guides/engine/).
  *
  * Answers "why is nothing being drafted?": whether the hourly job is reaching
- * the engine, whether Gemini answers a one-word test right now, whether the
- * pipeline is full by design, and what the queue and the last run say. The
+ * the engine, whether the writer and the reviewer (both Gemini) answer a
+ * one-word test right now, whether the pipeline is full by design, and what
+ * the queue and the last run say. The
  * findings come most likely cause first, each with its area (settings,
  * scheduling, gemini, time limit, code, reviewer, waiting, queue). Read-only:
- * the one model call is a ping, and nothing is written.
+ * the two model calls are pings, and nothing is written.
  */
 
 export const dynamic = 'force-dynamic';
@@ -37,18 +38,17 @@ export async function GET() {
     listActiveRuns(),
   ]);
 
-  let ping: EngineSnapshot['ping'];
-  let pingMs: number | undefined;
-  if (geminiKey()) {
+  const timedPing = async (call: () => Promise<void>) => {
     const started = Date.now();
     try {
-      await liveModels.ping!();
-      ping = { ok: true };
+      await call();
+      return { result: { ok: true } as const, ms: Date.now() - started };
     } catch (e) {
-      ping = { ok: false, error: message(e) };
+      return { result: { ok: false, error: message(e) } as const, ms: Date.now() - started };
     }
-    pingMs = Date.now() - started;
-  }
+  };
+  const [writerPing, reviewerPing] = geminiKey() ? await Promise.all([timedPing(liveModels.ping!), timedPing(pingReviewer)]) : [];
+  const ping: EngineSnapshot['ping'] = writerPing?.result;
 
   const snapshot: EngineSnapshot = {
     now,
@@ -62,6 +62,8 @@ export async function GET() {
     topics,
     draftable: topics.filter((t) => isDraftable(t)).length,
     ping,
+    reviewerModel: REVIEWER_MODEL,
+    reviewerPing: reviewerPing?.result,
   };
 
   const byStatus: Record<string, number> = {};
@@ -70,8 +72,8 @@ export async function GET() {
   return NextResponse.json(
     {
       findings: diagnose(snapshot),
-      writer: { model: WRITER_MODEL, key: snapshot.geminiKey, ping: ping ? { ...ping, ms: pingMs } : 'not tried: no key' },
-      reviewer: { key: !!process.env.ANTHROPIC_API_KEY },
+      writer: { model: WRITER_MODEL, key: snapshot.geminiKey, ping: writerPing ? { ...writerPing.result, ms: writerPing.ms } : 'not tried: no key' },
+      reviewer: { model: REVIEWER_MODEL, ping: reviewerPing ? { ...reviewerPing.result, ms: reviewerPing.ms } : 'not tried: no key' },
       mode: snapshot.mode ?? null,
       paused: settings.paused,
       lastRun: lastRun ? { ...lastRun, minutesAgo: Math.round((now.getTime() - Date.parse(lastRun.at)) / 60_000) } : null,

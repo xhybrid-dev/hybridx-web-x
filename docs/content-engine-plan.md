@@ -60,7 +60,7 @@ italics.
 | D3 | ~~"Over 2,000 athletes"~~ **Decided:** true, worded as athletes who have trained with HybridX plans | Step 1 |
 | D4 | ~~Publishing slots~~ **Decided:** Monday, Wednesday and Friday at 07:00; emails 07:00–20:00 | Step 3 |
 | D5 | ~~Review address~~ **Decided:** the admin address (editable in settings) | Step 4 |
-| D6 | ~~The reviewer model~~ **Decided:** Claude reviews Gemini's drafts. Needs `ANTHROPIC_API_KEY` (step 4), which also switches on the dormant monthly analytics review | Step 4 |
+| D6 | ~~The reviewer model~~ **Decided:** Claude reviews Gemini's drafts. Needs `ANTHROPIC_API_KEY` (step 4), which also switches on the dormant monthly analytics review. **Changed 30 November 2026 (Jon):** `gemini-4-hydrogen` reviews instead, for cost (`src/ai/models.ts`); the key stays for the monthly review | Step 4 |
 | D7 | ~~Week planner~~ **Decided:** standalone | Step 5 |
 | D8 | ~~Strength and engine test thresholds~~ **Decided:** the table in step 8 | Step 8 |
 | D9 | ~~The HYROX pacer versus the Pacing Pack~~ **Decided:** the whole table free on the page; download or email it with the Pacing Pack | Step 9 |

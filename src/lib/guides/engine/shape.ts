@@ -7,6 +7,11 @@
 // strict typed blocks from it, keeping only the fields each block type has,
 // and the article schema decides whether the result may be saved. So the
 // model never gets to emit anything the site would render unchecked.
+//
+// A fix or a revision comes back as edits to named blocks (LooseEdit), not
+// the whole article again: applyEdits keeps every block the edits do not name
+// exactly as it was, Jon's coach notes included, and the model writes only
+// what changes.
 
 import { CTA_IDS, type CtaId } from '../ctas';
 import { TOOL_IDS, type ToolId } from '../topics';
@@ -44,6 +49,22 @@ export interface LooseDraft {
   description?: string;
   point?: string;
   blocks?: LooseBlock[];
+}
+
+/** One change to the numbered article the model was shown. */
+export interface LooseBlockEdit {
+  action: 'replace' | 'insert-after' | 'delete';
+  /** 1-based, in the numbering the model was shown; 0 with insert-after puts the block first. */
+  block: number;
+  content?: LooseBlock;
+}
+
+/** A fix or a revision: only what changes. */
+export interface LooseEdit {
+  title?: string;
+  description?: string;
+  point?: string;
+  edits?: LooseBlockEdit[];
 }
 
 export interface DraftContent {
@@ -122,5 +143,48 @@ export function toLoose(content: DraftContent): LooseDraft {
           return { ...b } as LooseBlock;
       }
     }),
+  };
+}
+
+/**
+ * Applies a fix or a revision to the article. Block numbers refer to the
+ * article as the model was shown it, before any edit. A block no edit names
+ * is kept as the same object, untouched. Throws on an edit that cannot be
+ * applied as meant (a block that does not exist, two edits to one block, a
+ * new block that is not a block), so a bad answer is a failed fix, never a
+ * quietly different article.
+ */
+export function applyEdits(content: DraftContent, edit: LooseEdit): DraftContent {
+  const n = content.blocks.length;
+  const replaced = new Map<number, Block>();
+  const deleted = new Set<number>();
+  const inserted = new Map<number, Block[]>();
+
+  for (const e of edit.edits ?? []) {
+    const at = e.block;
+    const isInsert = e.action === 'insert-after';
+    if (!Number.isInteger(at) || at < (isInsert ? 0 : 1) || at > n) throw new Error(`an edit names block ${at}, and the article has blocks 1 to ${n}`);
+    if (!isInsert && (replaced.has(at) || deleted.has(at))) throw new Error(`two edits name block ${at}`);
+    if (e.action === 'delete') {
+      deleted.add(at);
+      continue;
+    }
+    const block = e.content ? toBlock(e.content) : null;
+    if (!block) throw new Error(`the ${e.action} edit at block ${at} has no usable block (type "${e.content?.type ?? 'none'}")`);
+    if (isInsert) inserted.set(at, [...(inserted.get(at) ?? []), block]);
+    else replaced.set(at, block);
+  }
+
+  const blocks: Block[] = [...(inserted.get(0) ?? [])];
+  content.blocks.forEach((b, i) => {
+    const number = i + 1;
+    if (!deleted.has(number)) blocks.push(replaced.get(number) ?? b);
+    blocks.push(...(inserted.get(number) ?? []));
+  });
+  return {
+    title: str(edit.title) || content.title,
+    description: str(edit.description) || content.description,
+    point: str(edit.point) || content.point,
+    blocks,
   };
 }
