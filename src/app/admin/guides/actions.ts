@@ -20,7 +20,15 @@ import {
 } from '@/lib/guides/review';
 import { EngineSettingsSchema } from '@/lib/guides/slots';
 import { LinkDecisionError, decideProposal } from '@/lib/guides/backlinks';
-import { engineOn } from '@/lib/guides/engine/run';
+import {
+  EngineRequestError,
+  draftTopicNow,
+  startReReview,
+  startRevision,
+  stepArticle,
+  type StepResult,
+} from '@/lib/guides/engine/run';
+import { liveDeps } from '@/lib/guides/engine/live';
 import { addTopic, duplicateOfQuestion, ensureQueueSeeded, isInQueue, moveTopic, requeueEngineSkipped, requeueTopic, skipTopic } from '@/lib/guides/queue';
 import {
   addComment,
@@ -29,7 +37,6 @@ import {
   saveEngineSettings,
   markGuideChecked,
   saveGuide,
-  updateGuideState,
 } from '@/lib/guides/store';
 import { PILLAR_IDS, type PillarId } from '@/lib/guides/topics';
 import { GuideSchema, type Block } from '@/lib/guides/types';
@@ -126,13 +133,58 @@ export async function commentOnGuide(form: FormData) {
     throw new Error('Bad request');
   }
   await addComment({ slug, revision: guide.revision, blockIndex, text: text.slice(0, 2000), by: session.email });
-  // With the engine on, a comment on an article waiting for review asks for a
-  // revision: the engine picks it up on its next hourly tick.
-  if (engineOn() && guide.status === 'awaiting_review') {
-    await updateGuideState(slug, { status: 'revising' });
-    redirect(`${BASE}/${slug}?done=revising#comments`);
+  // A comment never starts a revision by itself: Jon gathers his comments,
+  // then presses "Revise now" (reviseGuideNow) when he is ready.
+  redirect(`${BASE}/${slug}?done=commented#review`);
+}
+
+/** Jon's open comments go to the writer now, not on the next hourly run. */
+export async function reviseGuideNow(form: FormData) {
+  await requireAdmin();
+  const slug = slugOf(form);
+  await engineStart(slug, () => startRevision(slug, { reReview: form.get('reReview') === 'on' }));
+}
+
+/** The reviewer reads the article again (after Jon's own edits, say), and the writer addresses what it finds. */
+export async function reReviewGuideNow(form: FormData) {
+  await requireAdmin();
+  const slug = slugOf(form);
+  await engineStart(slug, () => startReReview(slug));
+}
+
+async function engineStart(slug: string, start: () => Promise<void>): Promise<never> {
+  try {
+    await start();
+  } catch (error) {
+    if (error instanceof EngineRequestError) redirect(`${BASE}/${slug}?error=${encodeURIComponent(error.message)}`);
+    throw error;
   }
-  redirect(`${BASE}/${slug}?done=commented#comments`);
+  redirect(`${BASE}/${slug}?run=1`);
+}
+
+/**
+ * One stage of the engine on one article, at most one model call: the
+ * article page calls this again and again while Jon watches. A POST, like
+ * every action here.
+ */
+export async function stepGuideAction(slug: string): Promise<StepResult> {
+  if (!(await getAdminSession())) return { stage: null, progressed: false, error: 'Your sign-in has expired. Reload the page and sign in.', log: [] };
+  if (!SLUG.test(slug)) throw new Error('Bad request');
+  try {
+    return await stepArticle(slug, liveDeps);
+  } catch (error) {
+    return { stage: null, progressed: false, error: error instanceof Error ? error.message.slice(0, 300) : 'The step failed.', log: [] };
+  }
+}
+
+/** Drafts a queued topic now, whatever the pipeline holds, then opens it to watch the checks and review. */
+export async function draftTopicNowAction(form: FormData) {
+  await requireAdmin();
+  const id = topicId(form);
+  const result = await draftTopicNow(id, liveDeps);
+  if (result.busy) redirect(`${BASE}/topics?error=${encodeURIComponent('The engine is in the middle of its hourly run. Try again in a minute.')}`);
+  if (!result.slug) redirect(`${BASE}/topics?error=${encodeURIComponent(`The draft did not work: ${result.error ?? 'no reason given'}. The topic is still at the front of the queue.`)}`);
+  redirect(`${BASE}/${result.slug}?run=1`);
 }
 
 export async function resolveGuideComment(form: FormData) {
@@ -156,17 +208,24 @@ export async function createGuide(form: FormData) {
   if (title.length < 5 || !PILLAR_IDS.includes(pillar)) {
     redirect(`${BASE}/new?error=${encodeURIComponent('Give it a title of at least a few words, and pick its topic.')}`);
   }
-  if (form.get('mode') === 'engine') {
+  const mode = form.get('mode');
+  if (mode === 'now' || mode === 'engine') {
     // Seeded first: adding to a queue that has never held anything would stop
     // the starting list ever being loaded.
     await ensureQueueSeeded();
     if (await isInQueue(title)) {
-      redirect(`${BASE}/new?error=${encodeURIComponent('That question is already in the queue. It will be drafted from there.')}`);
+      redirect(`${BASE}/new?error=${encodeURIComponent('That question is already in the queue. Draft it from the topics page.')}`);
     }
     const repeats = await duplicateOfQuestion(title);
     if (repeats) redirect(`${BASE}/new?error=${encodeURIComponent(repeats)}`);
-    await addTopic(title, pillar, new Date(), String(form.get('brief') ?? ''));
-    redirect(`${BASE}/topics?done=added`);
+    const id = await addTopic(title, pillar, new Date(), String(form.get('brief') ?? ''));
+    if (mode === 'engine') redirect(`${BASE}/topics?done=added`);
+    // "Draft it now": the writer drafts it in this request; its page then
+    // takes it through the checks, the review and the writer's fixes.
+    const result = await draftTopicNow(id, liveDeps);
+    if (result.slug) redirect(`${BASE}/${result.slug}?run=1`);
+    const why = result.busy ? 'the engine is in the middle of its hourly run' : result.error ?? 'no reason given';
+    redirect(`${BASE}/topics?error=${encodeURIComponent(`The draft did not start (${why}). The topic is at the front of the queue: press "Draft now" beside it to try again.`)}`);
   }
   const base = slugify(title);
   if (!base || base === 'how-we-write') redirect(`${BASE}/new?error=${encodeURIComponent('That title cannot be made into an address. Try other words.')}`);

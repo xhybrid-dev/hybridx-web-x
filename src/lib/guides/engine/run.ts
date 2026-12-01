@@ -7,9 +7,11 @@
 // stops.
 //
 // Each tick, in order:
-//   1. advance a draft already under way: code checks (one fix if they fail),
-//      then the second-model review (one fix if it finds something serious);
-//   2. otherwise revise an article Jon has commented on (at most three rounds);
+//   1. advance an article already under way (see Stage): code checks (one fix
+//      if they fail), the review, the writer's fix of every note, and a second
+//      review if the first found something serious; or a revision Jon asked
+//      for from his comments;
+//   2. otherwise revise an article left "revising" without a run (older data);
 //   3. otherwise suggest links from older articles to one Jon has approved
 //      (backlinks.ts), one article per tick;
 //   4. otherwise start a new draft from the topic queue, if the pipeline has
@@ -17,6 +19,11 @@
 //      scheduled ahead, which keeps pace with three slots a week;
 //   5. send any email that is due, within the email hours: reviews, reminders
 //      and link suggestions.
+//
+// Jon can also move an article on himself, from its admin page, one stage per
+// request (stepArticle), draft a topic at once (draftTopicNow), and send an
+// article back to the writer the moment he has commented (startRevision):
+// nothing he asks for waits for the hour.
 //
 // At most MODEL_CALLS_PER_TICK model calls per tick, to stay well inside the
 // job's time limit. Off unless CONTENT_ENGINE_MODE is "on"; the admin Pause
@@ -69,7 +76,7 @@ import {
 } from '../store';
 import { RESERVED_GUIDE_SLUGS } from '../topics';
 import { GuideSchema, type Guide } from '../types';
-import type { EngineModels, ReviewOutcome } from './models';
+import type { EngineModels, ModelReview, ReviewOutcome } from './models';
 import { draftPrompt, editContext, fixPrompt, linkPrompt, revisePrompt, reviewPrompt, type BriefTopic } from './prompts';
 import { applyEdits, toContent, type DraftContent } from './shape';
 
@@ -77,7 +84,6 @@ export const RUNS_COLLECTION = 'guideRuns';
 const LOCK = { collection: 'contentSettings', id: 'engineLock' } as const;
 const LOCK_MS = 10 * 60_000;
 export const MODEL_CALLS_PER_TICK = 2;
-export const MAX_REVISION_ROUNDS = 3;
 const MAX_ATTEMPTS = 3;
 const REMINDER_AFTER_MS = 3 * 86_400_000;
 /** No model call starts later than this into a tick. */
@@ -85,26 +91,58 @@ export const CALL_WINDOW_MS = 25_000;
 /** A topic still "drafting" after this was cut off, and goes back in the queue. */
 const STALLED_AFTER_MS = 30 * 60_000;
 
+/**
+ * Where an article is in the pipeline. Each stage makes at most one model
+ * call, so a stage fits in one request whether the hourly job or Jon's own
+ * click runs it:
+ *
+ *   revise  the writer applies Jon's open comments (a revision only)
+ *   check   the code checks; one writer fix if they fail
+ *   review  the reviewer reads it (a later round is told its earlier notes)
+ *   fix     the writer addresses the review notes, serious and minor, and any
+ *           check problem left; a serious note sends it back to review, up
+ *           to maxReviews rounds
+ *   notify  ready for Jon: emailed by the hourly job, or shown at once when
+ *           Jon is watching
+ *   done
+ */
+export type Stage = 'revise' | 'check' | 'review' | 'fix' | 'notify' | 'done';
+
 export interface Run {
   slug: string;
   topicId?: string;
   kind: 'draft' | 'revision';
-  stage: 'check' | 'review' | 'notify' | 'done';
-  /** Revision rounds after the first draft. */
+  stage: Stage;
+  /** Revision rounds from Jon's comments after the first draft. */
   round: number;
   checkFixes: number;
+  /** Writer fixes after a review, in this run. */
   reviewFixes: number;
+  /** Reviews done in this run. */
+  reviewRound?: number;
+  /** How many reviews this run may have: 2 for a draft, 0 or 1 for a revision, as Jon chose. */
+  maxReviews?: number;
+  /** The review round whose notes a fix was started for, so a cut-off fix is not retried. */
+  fixedRound?: number;
   /** Failed model calls at the current stage. */
   attempts: number;
   checks?: CheckResult;
   review?: ReviewOutcome;
+  /** The notes of earlier review rounds, oldest first, for the admin and for the re-review. */
+  earlierReviews?: ReviewOutcome[];
   changedBlocks?: number[];
   gaveUp?: boolean;
   error?: string;
+  /** Started from the admin, with Jon watching: no "ready" email when it finishes there. */
+  startedBy?: 'jon' | 'engine';
   notifiedAt?: string;
   reminderSentAt?: string;
   updatedAt: string;
 }
+
+/** Stages in which the engine still has work to do on an article. */
+export const ACTIVE_STAGES: Stage[] = ['revise', 'check', 'review', 'fix'];
+export const DRAFT_REVIEWS = 2;
 
 export interface EngineDeps {
   models: EngineModels;
@@ -136,13 +174,13 @@ async function runsAt(stage: Run['stage']): Promise<Run[]> {
   return snap.docs.map((d) => d.data() as Run);
 }
 
-async function takeLock(now: Date): Promise<boolean> {
+async function takeLock(now: Date, ms = LOCK_MS): Promise<boolean> {
   const ref = adminFirestore.collection(LOCK.collection).doc(LOCK.id);
   return adminFirestore.runTransaction(async (tx) => {
     const snap = await tx.get(ref);
     const until = Number((snap.data() as { lockedUntil?: number } | undefined)?.lockedUntil ?? 0);
     if (until > now.getTime()) return false;
-    tx.set(ref, { lockedUntil: now.getTime() + LOCK_MS });
+    tx.set(ref, { lockedUntil: now.getTime() + ms });
     return true;
   });
 }
@@ -184,7 +222,12 @@ export async function getLockedUntil(): Promise<number> {
 
 /** Runs not yet finished (checks, review, or an email still to send). For the engine check. */
 export async function listActiveRuns(): Promise<Run[]> {
-  return [...(await runsAt('check')), ...(await runsAt('review')), ...(await runsAt('notify'))];
+  return [...(await listInFlight()), ...(await runsAt('notify'))];
+}
+
+/** Runs the engine still has work to do on. */
+export async function listInFlight(): Promise<Run[]> {
+  return (await Promise.all(ACTIVE_STAGES.map(runsAt))).flat();
 }
 
 async function releaseLock(): Promise<void> {
@@ -242,6 +285,8 @@ interface Tick {
   deps: EngineDeps;
   now: Date;
   calls: number;
+  /** The calls this tick started with: a review starts only on a full budget, so the fix it may ask for fits too. */
+  budget: number;
   /** Wall-clock start, for the call window: real time, not the injected clock. */
   startedMs: number;
   published: Guide[];
@@ -250,6 +295,19 @@ interface Tick {
   log: string[];
   /** Set once the call window has closed, so the log says so once. */
   outOfTime?: boolean;
+}
+
+async function newTick(deps: EngineDeps, now: Date, calls: number): Promise<Tick> {
+  return {
+    deps,
+    now,
+    calls,
+    budget: calls,
+    startedMs: Date.now(),
+    published: await listPublishedGuides(now.getTime()),
+    pipeline: (await listAllGuides()).filter((g) => ['awaiting_review', 'revising', 'scheduled'].includes(g.status)),
+    log: [],
+  };
 }
 
 /** The note a run leaves when the call window closed on it. */
@@ -273,23 +331,34 @@ const spend = (t: Tick) => {
   return true;
 };
 
+const notesOf = (r: ReviewOutcome | undefined) => (r && !('skipped' in r) ? r.notes : []);
+
 /**
- * Takes a run as far as the tick's model budget allows: checks (and one fix),
- * then review (and one fix), then ready to notify.
+ * Takes a run as far as the tick's model budget allows, one stage at a time
+ * (see Stage). Every stage is saved before the next, and every model call is
+ * counted before it starts.
  */
 async function advance(run: Run, guide: Guide, t: Tick): Promise<void> {
   const topic = await briefTopicFor(run, guide);
   // A fix needs the topic and the facts, not the whole brief again.
-  const context = editContext(topic, t.published, { links: false });
+  const context = () => editContext(topic, t.published, { links: false });
+  const maxReviews = run.maxReviews ?? (run.kind === 'draft' ? DRAFT_REVIEWS : 1);
 
   for (;;) {
+    if (run.stage === 'revise') {
+      const revised = await reviseStage(run, guide, topic, t);
+      if (!revised) return;
+      guide = revised;
+      continue;
+    }
+
     if (run.stage === 'check') {
       const checks = checkDraft(guide, t.published, { fromModel: true, inProgress: t.pipeline });
       if (checks.errors.length && run.checkFixes < 1 && spend(t)) {
         run.checkFixes++;
         await saveRun(run, t.now); // counted first: a cut-off fix is not retried every hour
         try {
-          const fixed = applyEdits(contentOf(guide), await t.deps.models.edit(fixPrompt(context, contentOf(guide), checks.errors)));
+          const fixed = applyEdits(contentOf(guide), await t.deps.models.edit(fixPrompt(context(), contentOf(guide), checks.errors)));
           if (sameContent(fixed, contentOf(guide))) {
             t.log.push(`${run.slug}: the fix for ${checks.errors.length} check problem(s) changed nothing`);
           } else if (!schemaIssues({ ...guide, ...fixed }, t.now).length) {
@@ -302,57 +371,92 @@ async function advance(run: Run, guide: Guide, t: Tick): Promise<void> {
         }
       }
       run.checks = checks;
-      run.stage = 'review';
+      run.stage = (run.reviewRound ?? 0) < maxReviews ? 'review' : 'notify';
       await saveRun(run, t.now);
       continue;
     }
 
     if (run.stage === 'review') {
-      if (!run.review) {
-        if (t.deps.models.canReview && !t.deps.models.canReview()) {
-          run.review = { skipped: 'no reviewer is set up' };
-        } else if (run.attempts >= MAX_ATTEMPTS) {
-          run.review = { skipped: `the review did not finish after ${MAX_ATTEMPTS} tries` };
-        } else {
-          // The review gets a tick to itself, so that it and the fix it may ask
-          // for always fit in one tick's model budget.
-          if (t.calls < MODEL_CALLS_PER_TICK || !spend(t)) break;
-          run.attempts++;
-          await saveRun(run, t.now); // counted first: a cut-off review counts as a try
-          try {
-            run.review = await t.deps.models.review(reviewPrompt(topic.question, guide.pillar, contentOf(guide)));
-            run.attempts = 0;
-          } catch (e) {
-            run.error = `review failed: ${message(e)}`;
-            if (run.attempts < MAX_ATTEMPTS) {
-              await saveRun(run, t.now);
-              break;
-            }
-            run.review = { skipped: `the review failed ${MAX_ATTEMPTS} times (${message(e)})` };
-          }
-        }
-        await saveRun(run, t.now);
-      }
-      const review = run.review;
-      const serious = 'skipped' in review ? [] : review.notes.filter((n) => n.severity === 'serious');
-      if (serious.length && run.reviewFixes < 1 && spend(t)) {
-        run.reviewFixes++;
-        await saveRun(run, t.now);
+      if (t.deps.models.canReview && !t.deps.models.canReview()) {
+        run.review = { skipped: 'no reviewer is set up' };
+        run.stage = 'notify';
+      } else if (run.attempts >= MAX_ATTEMPTS) {
+        run.review = { skipped: `the review did not finish after ${MAX_ATTEMPTS} tries` };
+        run.stage = 'notify';
+      } else {
+        // A review starts only on a full budget, so that it and the fix it
+        // may ask for fit in one hourly tick.
+        if (t.calls < t.budget || !spend(t)) return;
+        run.attempts++;
+        await saveRun(run, t.now); // counted first: a cut-off review counts as a try
+        const earlier = notesOf(run.review).length ? (run.review as ModelReview) : undefined;
         try {
-          const problems = serious.map((n) => ({ block: n.block || undefined, message: `"${n.quote}": ${n.problem}` }));
-          const fixed = applyEdits(contentOf(guide), await t.deps.models.edit(fixPrompt(context, contentOf(guide), problems)));
+          const review = await t.deps.models.review(
+            reviewPrompt(topic.question, guide.pillar, contentOf(guide), { earlier, flagged: run.checks?.errors ?? [] }),
+          );
+          if (run.review) run.earlierReviews = [...(run.earlierReviews ?? []), run.review];
+          run.review = review;
+          run.attempts = 0;
+          run.reviewRound = (run.reviewRound ?? 0) + 1;
+          run.stage = 'fix';
+          const n = notesOf(review);
+          t.log.push(`${run.slug}: review ${run.reviewRound}: ${n.length ? `${n.filter((x) => x.severity === 'serious').length} serious, ${n.filter((x) => x.severity === 'minor').length} minor` : 'nothing to fix'}`);
+        } catch (e) {
+          run.error = `review failed: ${message(e)}`;
+          if (run.attempts < MAX_ATTEMPTS) {
+            await saveRun(run, t.now);
+            return;
+          }
+          run.review = { skipped: `the review failed ${MAX_ATTEMPTS} times (${message(e)})` };
+          run.stage = 'notify';
+        }
+      }
+      await saveRun(run, t.now);
+      continue;
+    }
+
+    if (run.stage === 'fix') {
+      // The writer gets another go at everything the reviewer said, serious
+      // and minor, in one edit, with any check problem still standing. Check
+      // problems alone had their fix at the check stage: no second call for them.
+      const notes = notesOf(run.review);
+      const leftovers = run.checks?.errors ?? [];
+      const round = run.reviewRound ?? 0;
+      let changed = false;
+      if (notes.length && run.fixedRound !== round) {
+        if (!spend(t)) return;
+        run.fixedRound = round;
+        run.reviewFixes++;
+        await saveRun(run, t.now); // counted first: a cut-off fix is not retried
+        const problems = [
+          ...leftovers.map((i) => ({ block: i.block, message: i.message })),
+          ...notes.map((n) => ({ block: n.block || undefined, message: `${n.severity === 'serious' ? 'SERIOUS' : 'Minor'}: "${n.quote}": ${n.problem}` })),
+        ];
+        try {
+          const fixed = applyEdits(contentOf(guide), await t.deps.models.edit(fixPrompt(context(), contentOf(guide), problems)));
+          const issues = schemaIssues({ ...guide, ...fixed }, t.now);
           if (sameContent(fixed, contentOf(guide))) {
-            t.log.push(`${run.slug}: the fix for ${serious.length} serious review note(s) changed nothing`);
-          } else if (!schemaIssues({ ...guide, ...fixed }, t.now).length) {
+            t.log.push(`${run.slug}: the fix for ${problems.length} review note(s) changed nothing`);
+          } else if (issues.length) {
+            run.error = `the fix after review did not fit the article format: ${issues[0].message}`;
+          } else {
+            const before = guide.blocks;
             guide = await saveContent(guide, fixed, t.now);
             run.checks = checkDraft(guide, t.published, { fromModel: true, inProgress: t.pipeline });
-            t.log.push(`${run.slug}: fixed ${serious.length} serious review note(s)`);
+            run.changedBlocks = [...new Set([...(run.changedBlocks ?? []), ...changedBlocks(before, guide.blocks)])].sort((a, b) => a - b);
+            changed = true;
+            t.log.push(`${run.slug}: the writer addressed ${problems.length} review note(s)`);
           }
         } catch (e) {
           run.error = `fix after review failed: ${message(e)}`;
         }
       }
-      run.stage = 'notify';
+      // Back to the reviewer only if something serious was found, the writer
+      // changed the article, and a round is left. Minor notes are trusted to the fix.
+      const serious = notes.some((n) => n.severity === 'serious');
+      run.stage = serious && changed && round < maxReviews ? 'review' : 'notify';
+      await saveRun(run, t.now);
+      continue;
     }
 
     if (run.stage === 'notify') {
@@ -361,63 +465,76 @@ async function advance(run: Run, guide: Guide, t: Tick): Promise<void> {
       }
       await saveRun(run, t.now);
     }
-    break;
+    return;
   }
 }
 
-async function revise(guide: Guide, t: Tick): Promise<void> {
-  const previous = (await getRun(guide.slug)) ?? null;
+/** The writer applies Jon's open comments. Returns the revised article, or null if it stopped. */
+async function reviseStage(run: Run, guide: Guide, topic: BriefTopic, t: Tick): Promise<Guide | null> {
   const comments = (await listComments(guide.slug)).filter((c) => c.status === 'open');
   if (!comments.length) {
     await updateGuideState(guide.slug, { status: 'awaiting_review' });
-    return;
+    run.stage = 'done';
+    await saveRun(run, t.now);
+    t.log.push(`${guide.slug}: no open comments, so nothing to revise`);
+    return null;
   }
-  const base: Run = previous ?? { slug: guide.slug, kind: 'revision', stage: 'done', round: 0, checkFixes: 0, reviewFixes: 0, attempts: 0, updatedAt: '' };
-  const round = base.round + 1;
-  if (round > MAX_REVISION_ROUNDS) {
+  if (run.attempts >= MAX_ATTEMPTS) {
     await updateGuideState(guide.slug, { status: 'awaiting_review' });
-    await saveRun({ ...base, kind: 'revision', stage: 'notify', gaveUp: true }, t.now);
-    t.log.push(`${guide.slug}: ${MAX_REVISION_ROUNDS} rounds without approval; handed back to Jon`);
-    return;
+    run.gaveUp = true;
+    run.error = run.error ?? `the revision did not finish after ${MAX_ATTEMPTS} tries`;
+    run.stage = 'notify';
+    await saveRun(run, t.now);
+    t.log.push(`${guide.slug}: revision failed ${MAX_ATTEMPTS} times; handed back to Jon`);
+    return null;
   }
-  if (base.attempts >= MAX_ATTEMPTS) {
-    await updateGuideState(guide.slug, { status: 'awaiting_review' });
-    await saveRun({ ...base, kind: 'revision', stage: 'notify', gaveUp: true, error: base.error ?? `the revision did not finish after ${MAX_ATTEMPTS} tries` }, t.now);
-    return;
-  }
-  if (!spend(t)) return;
-  const attempts = base.attempts + 1;
-  await saveRun({ ...base, attempts }, t.now); // counted first: a cut-off revision counts as a try
-  const topic = await briefTopicFor(base, guide);
+  if (!spend(t)) return null;
+  run.attempts++;
+  await saveRun(run, t.now); // counted first: a cut-off revision counts as a try
   let revised: DraftContent;
   try {
     // Jon may ask for a link, so a revision is told which links are allowed.
     revised = applyEdits(contentOf(guide), await t.deps.models.edit(revisePrompt(editContext(topic, t.published, { links: true }), contentOf(guide), comments)));
   } catch (e) {
-    await saveRun({ ...base, attempts, error: `revision failed: ${message(e)}` }, t.now);
-    return;
+    run.error = `revision failed: ${message(e)}`;
+    await saveRun(run, t.now);
+    t.log.push(`${guide.slug}: ${run.error}`);
+    return null;
   }
   const issues = schemaIssues({ ...guide, ...revised }, t.now);
   if (issues.length) {
-    await saveRun({ ...base, attempts, error: `the revision did not fit the article format: ${issues[0].message}` }, t.now);
-    return;
+    run.error = `the revision did not fit the article format: ${issues[0].message}`;
+    await saveRun(run, t.now);
+    t.log.push(`${guide.slug}: ${run.error}`);
+    return null;
   }
   const saved = await saveContent(guide, revised, t.now);
   await Promise.all(comments.map((c) => resolveComment(c.id)));
-  const run: Run = {
+  run.changedBlocks = changedBlocks(guide.blocks, saved.blocks);
+  run.attempts = 0;
+  run.error = undefined;
+  run.stage = 'check';
+  await saveRun(run, t.now);
+  t.log.push(`${guide.slug}: revision ${run.round} from ${comments.length} comment(s)`);
+  return saved;
+}
+
+/** A new run that revises an article from Jon's open comments. */
+function revisionRun(guide: Guide, previous: Run | null, opts: { reReview: boolean; by: 'jon' | 'engine' }): Run {
+  return {
     slug: guide.slug,
-    topicId: base.topicId,
+    topicId: previous?.topicId,
     kind: 'revision',
-    stage: 'check',
-    round,
+    stage: 'revise',
+    round: (previous?.round ?? 0) + 1,
     checkFixes: 0,
     reviewFixes: 0,
+    reviewRound: 0,
+    maxReviews: opts.reReview ? 1 : 0,
     attempts: 0,
-    changedBlocks: changedBlocks(guide.blocks, saved.blocks),
-    updatedAt: t.now.toISOString(),
+    startedBy: opts.by,
+    updatedAt: '',
   };
-  t.log.push(`${guide.slug}: revision ${round} from ${comments.length} comment(s)`);
-  await advance(run, saved, t);
 }
 
 async function failTopic(topic: Topic, reason: string, t: Tick): Promise<void> {
@@ -455,9 +572,15 @@ async function writeFailed(topic: Topic, reason: string, t: Tick): Promise<void>
   return failTopic(topic, reason, t);
 }
 
-async function draft(t: Tick): Promise<void> {
+/**
+ * Drafts one topic: the next in the queue, or the one Jon asked for now. A
+ * draft Jon asked for never counts a failure against its topic (he is there to
+ * see it and try again) and stops after the write: his page takes it through
+ * the checks and the review, step by step, where he can watch.
+ */
+async function draft(t: Tick, opts: { topic?: Topic; manual?: boolean } = {}): Promise<string | undefined> {
   await ensureQueueSeeded(t.now);
-  const topic = await nextTopic();
+  const topic = opts.topic ?? (await nextTopic());
   if (!topic) {
     t.log.push('queue empty: nothing to draft');
     return;
@@ -465,12 +588,20 @@ async function draft(t: Tick): Promise<void> {
   if (!spend(t)) return;
   await setTopic(topic.id, { status: 'drafting' }, t.now);
   const brief = draftPrompt(topic, t.published);
+  const failed = async (reason: string, wrote: boolean) => {
+    if (opts.manual) {
+      await setTopic(topic.id, { status: 'queued', lastError: reason }, t.now);
+      t.log.push(`topic "${topic.question}": ${reason}`);
+    } else if (wrote) await failTopic(topic, reason, t);
+    else await writeFailed(topic, reason, t);
+  };
 
   let content: DraftContent;
   try {
     content = toContent(await t.deps.models.write(brief));
   } catch (e) {
-    return writeFailed(topic, message(e), t);
+    await failed(message(e), false);
+    return;
   }
   const slug = await uniqueSlug(content.title || topic.question);
   const candidate = () => ({ ...content, slug, status: 'drafting', pillar: topic.pillar });
@@ -480,19 +611,38 @@ async function draft(t: Tick): Promise<void> {
       content = applyEdits(content, await t.deps.models.edit(fixPrompt(editContext(topic, t.published, { links: false }), content, issues)));
       issues = schemaIssues(candidate(), t.now);
     } catch (e) {
-      return failTopic(topic, message(e), t);
+      await failed(message(e), true);
+      return;
     }
   }
-  if (issues.length) return failTopic(topic, `the draft did not fit the article format: ${issues[0].message}`, t);
+  if (issues.length) {
+    await failed(`the draft did not fit the article format: ${issues[0].message}`, true);
+    return;
+  }
 
   const guide = await saveGuide({ ...content, slug, status: 'drafting', pillar: topic.pillar, season: SEASON }, t.now);
   // The run is saved with the article, so a cut-off from here on resumes.
-  const run: Run = { slug, topicId: topic.id, kind: 'draft', stage: 'check', round: 0, checkFixes: 0, reviewFixes: 0, attempts: 0, updatedAt: t.now.toISOString() };
+  const run: Run = {
+    slug,
+    topicId: topic.id,
+    kind: 'draft',
+    stage: 'check',
+    round: 0,
+    checkFixes: 0,
+    reviewFixes: 0,
+    reviewRound: 0,
+    maxReviews: DRAFT_REVIEWS,
+    attempts: 0,
+    startedBy: opts.manual ? 'jon' : 'engine',
+    updatedAt: t.now.toISOString(),
+  };
   await saveRun(run, t.now);
-  await setTopic(topic.id, { status: 'drafted', guideSlug: slug }, t.now);
+  await setTopic(topic.id, { status: 'drafted', guideSlug: slug, lastError: undefined }, t.now);
   t.log.push(`${slug}: drafted from "${topic.question}"`);
-  await advance(run, guide, t);
+  if (!opts.manual) await advance(run, guide, t);
+  return slug;
 }
+
 
 /**
  * Suggests links from older articles to the next approved article that has
@@ -615,18 +765,10 @@ export async function runEngineStep(deps: EngineDeps): Promise<{ skipped?: strin
       await saveStatus({ at: now.toISOString(), skipped: 'paused in settings', log: [] });
       return { skipped: 'paused in settings' };
     }
-    const t: Tick = {
-      deps,
-      now,
-      calls: MODEL_CALLS_PER_TICK,
-      startedMs: Date.now(),
-      published: await listPublishedGuides(now.getTime()),
-      pipeline: (await listAllGuides()).filter((g) => ['awaiting_review', 'revising', 'scheduled'].includes(g.status)),
-      log: [],
-    };
+    const t = await newTick(deps, now, MODEL_CALLS_PER_TICK);
     await recoverStalled(t);
 
-    const inFlight = [...(await runsAt('check')), ...(await runsAt('review'))];
+    const inFlight = await listInFlight();
     if (inFlight.length) {
       for (const run of inFlight) {
         const guide = await getGuide(run.slug);
@@ -634,9 +776,14 @@ export async function runEngineStep(deps: EngineDeps): Promise<{ skipped?: strin
       }
     } else {
       const guides = await listAllGuides();
+      // An article left "revising" without a run (from before revisions were
+      // started by a button) is revised as it always was, review included.
       const revising = guides.find((g) => g.status === 'revising');
-      if (revising) await revise(revising, t);
-      else if (await proposeLinks(guides, t)) {
+      if (revising) {
+        const run = revisionRun(revising, await getRun(revising.slug), { reReview: true, by: 'engine' });
+        await saveRun(run, now);
+        await advance(run, revising, t);
+      } else if (await proposeLinks(guides, t)) {
         // One stage per tick: the draft waits for the next one.
       } else if (pipelineHasRoom(guides, now)) await draft(t);
       else t.log.push('pipeline full: waiting for review or for slots to pass');
@@ -650,6 +797,132 @@ export async function runEngineStep(deps: EngineDeps): Promise<{ skipped?: strin
     // reads. Keep it where the admin shows it.
     await saveStatus({ at: now.toISOString(), error: message(e), log: [] });
     throw e;
+  } finally {
+    await releaseLock();
+  }
+}
+
+/* ── Run from the admin, with Jon watching ──────────────────────────────── */
+//
+// The same stages, one model call per request, started by Jon's own POST (a
+// server action: no GET changes anything). Neither the engine switch nor the
+// Pause setting stops these: they hold back only what the engine does on its
+// own. The lease lock is shared with the hourly job, held for a shorter time,
+// so a request cut off mid-call blocks the next for minutes, not ten.
+
+const STEP_LOCK_MS = 3 * 60_000;
+
+export class EngineRequestError extends Error {}
+
+/** The answer to one step from the admin. */
+export interface StepResult {
+  /** Where the article is now; null when it has no run. */
+  stage: Stage | null;
+  /** True if this step moved the article on. False with no error: nothing was due. */
+  progressed: boolean;
+  /** The hourly job (or another tab) is working: try again shortly. */
+  busy?: boolean;
+  /** What went wrong in this step, if anything. */
+  error?: string;
+  log: string[];
+}
+
+/**
+ * Jon asks for a revision from his open comments, now. Optionally the
+ * reviewer reads it again afterwards; by default it does not, since Jon is the
+ * reviewer of a revision he asked for, and the reviewer is the costly call.
+ */
+export async function startRevision(slug: string, opts: { reReview: boolean }, now = new Date()): Promise<void> {
+  const guide = await getGuide(slug);
+  if (!guide) throw new EngineRequestError('That article does not exist.');
+  if (guide.status !== 'awaiting_review') {
+    throw new EngineRequestError(`Only an article waiting for your review can be sent for revision; this one is ${guide.status.replace('_', ' ')}.`);
+  }
+  const open = (await listComments(slug)).filter((c) => c.status === 'open');
+  if (!open.length) throw new EngineRequestError('Write at least one comment first: the writer revises from your open comments.');
+  await saveRun(revisionRun(guide, await getRun(slug), { reReview: opts.reReview, by: 'jon' }), now);
+  await updateGuideState(slug, { status: 'revising' });
+}
+
+/** Jon asks the reviewer to read an article again (after his own edits, say), and the writer to address what it finds. */
+export async function startReReview(slug: string, now = new Date()): Promise<void> {
+  const guide = await getGuide(slug);
+  if (!guide) throw new EngineRequestError('That article does not exist.');
+  if (guide.status !== 'awaiting_review') throw new EngineRequestError('Only an article waiting for your review can be sent to the reviewer.');
+  const previous = await getRun(slug);
+  await saveRun(
+    {
+      slug,
+      topicId: previous?.topicId,
+      kind: 'revision',
+      stage: 'check',
+      round: previous?.round ?? 0,
+      checkFixes: 0,
+      reviewFixes: 0,
+      reviewRound: 0,
+      maxReviews: 1,
+      attempts: 0,
+      startedBy: 'jon',
+      updatedAt: '',
+    },
+    now,
+  );
+  await updateGuideState(slug, { status: 'revising' });
+}
+
+/** Moves one article on by one stage (one model call at most). */
+export async function stepArticle(slug: string, deps: EngineDeps): Promise<StepResult> {
+  const now = deps.now();
+  if (!(await takeLock(now, STEP_LOCK_MS))) return { stage: null, progressed: false, busy: true, log: [] };
+  try {
+    const run = await getRun(slug);
+    const guide = await getGuide(slug);
+    if (!run || !guide) return { stage: run?.stage ?? null, progressed: false, log: [] };
+    if (!ACTIVE_STAGES.includes(run.stage)) {
+      if (run.stage === 'notify') await finishQuietly(run, now);
+      return { stage: 'done', progressed: false, log: [] };
+    }
+    const key = (r: Run) => `${r.stage}/${r.reviewRound ?? 0}/${r.checkFixes}/${r.reviewFixes}/${r.attempts}`;
+    const before = key(run);
+    const errorBefore = run.error;
+    const t = await newTick(deps, now, 1);
+    await advance(run, guide, t);
+    if (run.stage === 'notify') await finishQuietly(run, now);
+    const failed = run.error && run.error !== errorBefore ? run.error : undefined;
+    return {
+      stage: run.stage === 'notify' ? 'done' : run.stage,
+      progressed: key(run) !== before && !failed,
+      error: failed,
+      log: t.log,
+    };
+  } finally {
+    await releaseLock();
+  }
+}
+
+/** Jon is on the page: no "ready" email, but the reminder clock starts. */
+async function finishQuietly(run: Run, now: Date): Promise<void> {
+  const guide = await getGuide(run.slug);
+  if (guide && (guide.status === 'drafting' || guide.status === 'revising')) await updateGuideState(run.slug, { status: 'awaiting_review' });
+  run.stage = 'done';
+  run.notifiedAt = now.toISOString();
+  await saveRun(run, now);
+}
+
+/**
+ * Drafts a queued topic now, at Jon's request, whatever the pipeline holds.
+ * Only the write (and a format fix if needed): the checks and the review
+ * follow as steps on the article's page.
+ */
+export async function draftTopicNow(topicId: string, deps: EngineDeps): Promise<{ slug?: string; busy?: boolean; error?: string }> {
+  const now = deps.now();
+  if (!(await takeLock(now, STEP_LOCK_MS))) return { busy: true };
+  try {
+    const topic = (await listTopics()).find((x) => x.id === topicId);
+    if (!topic || topic.status !== 'queued') return { error: 'That topic is not in the queue any more.' };
+    const t = await newTick(deps, now, 2);
+    const slug = await draft(t, { topic, manual: true });
+    return slug ? { slug } : { error: t.log.at(-1) ?? 'The writer did not produce a draft.' };
   } finally {
     await releaseLock();
   }
