@@ -331,6 +331,19 @@ const spend = (t: Tick) => {
   return true;
 };
 
+/**
+ * Low value is never publishable, whatever verdict the model gave: it is a
+ * serious problem, so the writer gets another go and the reviewer a second
+ * reading (run.ts sends serious notes back).
+ */
+export function valueGate(r: ModelReview): ModelReview {
+  if (r.value !== 'low') return r;
+  const notes = r.notes.some((n) => n.severity === 'serious')
+    ? r.notes
+    : [{ block: 0, quote: '', problem: 'Low value: generic, or nothing the athlete would do differently. Add the non-obvious insight and a concrete thing to do this week.', severity: 'serious' as const }, ...r.notes].slice(0, 10);
+  return { ...r, verdict: 'needs-fixes', notes };
+}
+
 const notesOf = (r: ReviewOutcome | undefined) => (r && !('skipped' in r) ? r.notes : []);
 
 /**
@@ -391,16 +404,17 @@ async function advance(run: Run, guide: Guide, t: Tick): Promise<void> {
         await saveRun(run, t.now); // counted first: a cut-off review counts as a try
         const earlier = notesOf(run.review).length ? (run.review as ModelReview) : undefined;
         try {
-          const review = await t.deps.models.review(
+          const raw = await t.deps.models.review(
             reviewPrompt(topic.question, guide.pillar, contentOf(guide), { earlier, flagged: run.checks?.errors ?? [] }),
           );
+          const review = 'skipped' in raw ? raw : valueGate(raw);
           if (run.review) run.earlierReviews = [...(run.earlierReviews ?? []), run.review];
           run.review = review;
           run.attempts = 0;
           run.reviewRound = (run.reviewRound ?? 0) + 1;
           run.stage = 'fix';
           const n = notesOf(review);
-          t.log.push(`${run.slug}: review ${run.reviewRound}: ${n.length ? `${n.filter((x) => x.severity === 'serious').length} serious, ${n.filter((x) => x.severity === 'minor').length} minor` : 'nothing to fix'}`);
+          t.log.push(`${run.slug}: review ${run.reviewRound}${'value' in review && review.value ? ` (value ${review.value})` : ''}: ${n.length ? `${n.filter((x) => x.severity === 'serious').length} serious, ${n.filter((x) => x.severity === 'minor').length} minor` : 'nothing to fix'}`);
         } catch (e) {
           run.error = `review failed: ${message(e)}`;
           if (run.attempts < MAX_ATTEMPTS) {

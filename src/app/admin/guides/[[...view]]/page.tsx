@@ -461,7 +461,7 @@ async function Review({ slug, search }: { slug: string; search: Search }) {
                 {run.review && 'skipped' in run.review
                   ? `AI review skipped: ${run.review.skipped}.`
                   : run.review
-                    ? `AI reviewer: ${run.review.verdict === 'publishable' ? 'publishable' : 'still needs fixes'}${run.reviewRound && run.reviewRound > 1 ? ` after ${run.reviewRound} readings` : ''}. ${run.review.summary}`
+                    ? `AI reviewer: ${run.review.verdict === 'publishable' ? 'publishable' : 'still needs fixes'}${run.review.value ? `, value to an athlete: ${run.review.value}` : ''}${run.reviewRound && run.reviewRound > 1 ? ` after ${run.reviewRound} readings` : ''}. ${run.review.summary}`
                     : 'No AI review on this revision (you can ask for one below).'}{' '}
                 {run.reviewFixes > 0 && `The writer has already addressed its notes${run.changedBlocks?.length ? ` (changed block${run.changedBlocks.length === 1 ? '' : 's'} ${run.changedBlocks.join(', ')})` : ''}.`}
               </p>
