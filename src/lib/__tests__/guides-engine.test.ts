@@ -8,7 +8,7 @@ const { SAMPLE_GUIDES } = await import('../guides/fixtures');
 const store = await import('../guides/store');
 const queue = await import('../guides/queue');
 const { CANDIDATES } = await import('../guides/candidates');
-const { runEngineStep, pipelineHasRoom, pipelineStatus, changedBlocks, getRun, getEngineStatus } = await import('../guides/engine/run');
+const { runEngineStep, pipelineHasRoom, pipelineStatus, changedBlocks, getRun, getEngineStatus, startRevision, startReReview, stepArticle, draftTopicNow, EngineRequestError } = await import('../guides/engine/run');
 const { toContent, toLoose } = await import('../guides/engine/shape');
 const { buildEngineEmail, buildReviewEmail, inEmailHours } = await import('../guides/email');
 const backlinks = await import('../guides/backlinks');
@@ -172,6 +172,34 @@ describe('a new article asked for in the admin', () => {
   });
 });
 
+describe('drafting a topic now, from the admin', () => {
+  it('drafts the chosen topic at once, even with the pipeline full, and leaves the checks and review to its page', async () => {
+    const h = harness();
+    await queue.ensureQueueSeeded();
+    await store.saveGuide({ ...sample, slug: 'one', status: 'awaiting_review' });
+    await store.saveGuide({ ...sample, slug: 'two', title: 'Another', status: 'awaiting_review' });
+    const id = await queue.addTopic('Is a weighted vest worth it for HYROX?', 'hyrox', new Date('2026-11-10T09:00:00Z'), 'Gym-goers only.');
+    const result = await draftTopicNow(id, h.deps);
+    expect(result.slug).toBe('is-a-weighted-vest-worth-it-for-hyrox');
+    expect(h.calls).toEqual({ write: 1, edit: 0, review: 0 });
+    expect((await getRun(result.slug!))).toMatchObject({ stage: 'check', startedBy: 'jon' });
+    // The checks cost nothing, so the first step goes on to the review.
+    expect((await stepArticle(result.slug!, h.deps)).stage).toBe('done');
+    expect(h.calls.review).toBe(1);
+    expect((await store.getGuide(result.slug!))?.status).toBe('awaiting_review');
+    expect(h.sent).toEqual([]);
+  });
+
+  it('puts the topic back without a failure when the writer fails, and says why', async () => {
+    const h = harness({ write: async () => { throw new Error('quota exceeded'); } });
+    await queue.ensureQueueSeeded();
+    const id = await queue.addTopic('Is a weighted vest worth it for HYROX?', 'hyrox');
+    expect((await draftTopicNow(id, h.deps)).error).toContain('quota exceeded');
+    const topic = (await queue.listTopics()).find((t) => t.id === id)!;
+    expect([topic.status, topic.failures ?? 0]).toEqual(['queued', 0]);
+  });
+});
+
 describe('from topic to review email', () => {
   it('seeds the queue, drafts the first topic, reviews it on the next tick, then emails Jon', async () => {
     const h = harness();
@@ -234,21 +262,75 @@ describe('from topic to review email', () => {
     expect((await getRun(g.slug))?.error).toMatch(/fix after checks failed: an edit names block 99/);
   });
 
-  it('fixes what the reviewer calls serious, then sends the email with the notes', async () => {
+  it('sends a draft with serious notes back to the writer, then to the reviewer again, before emailing Jon', async () => {
+    const reviewPrompts: string[] = [];
+    const fixPrompts: string[] = [];
     let reviews = 0;
+    const serious: ReviewOutcome = {
+      verdict: 'needs-fixes',
+      summary: 'One problem.',
+      notes: [
+        { block: 3, quote: 'RPE 8', problem: 'Too hard for this set.', severity: 'serious' },
+        { block: 1, quote: 'very', problem: 'Cut the filler word.', severity: 'minor' },
+      ],
+      model: 'stand-in',
+    };
     const h = harness({
-      edit: async () => replaceBlock(4, (b) => (b.beginner!.rpe = '6')),
-      review: async () =>
-        reviews++ === 0
-          ? { verdict: 'needs-fixes', summary: 'One problem.', notes: [{ block: 3, quote: 'RPE 8', problem: 'Too hard for this set.', severity: 'serious' }], model: 'stand-in' }
-          : publishable,
+      edit: async (p) => (fixPrompts.push(p), replaceBlock(4, (b) => (b.beginner!.rpe = '6'))),
+      review: async (p) => (reviewPrompts.push(p), reviews++ === 0 ? serious : publishable),
+    });
+    await h.tick();
+    h.clock.at = '2026-11-10T11:00:00Z';
+    await h.tick(); // review 1 and the writer's fix
+    expect(h.sent).toEqual([]);
+    h.clock.at = '2026-11-10T12:00:00Z';
+    await h.tick(); // review 2, then the email
+    const [g] = await store.listAllGuides();
+    expect(g.revision).toBe(2);
+    expect(reviews).toBe(2);
+    expect(fixPrompts[0]).toContain('SERIOUS: "RPE 8"');
+    expect(fixPrompts[0]).toContain('Minor: "very"');
+    expect(reviewPrompts[1]).toContain('THIS IS A SECOND READING');
+    expect(reviewPrompts[1]).toContain('"RPE 8": Too hard for this set.');
+    expect(reviewPrompts[0]).not.toContain('SECOND READING');
+    const run = (await getRun(g.slug))!;
+    expect(run.earlierReviews).toHaveLength(1);
+    expect(run.changedBlocks).toEqual([4]);
+    expect(h.sent.map((e) => e.kind)).toEqual(['ready']);
+  });
+
+  it('fixes minor notes without a second review', async () => {
+    const minor: ReviewOutcome = { verdict: 'publishable', summary: 'Fine.', notes: [{ block: 1, quote: 'very', problem: 'Filler.', severity: 'minor' }], model: 'stand-in' };
+    const h = harness({ edit: async () => (h.calls.edit++, replaceBlock(1, (b) => (b.text = b.text!.replace(/\.$/, '!')))), review: async () => (h.calls.review++, minor) });
+    await h.tick();
+    h.clock.at = '2026-11-10T11:00:00Z';
+    await h.tick();
+    expect(h.calls).toMatchObject({ review: 1, edit: 1 });
+    expect(h.sent.map((e) => e.kind)).toEqual(['ready']);
+  });
+
+  it('stops after two reviews even if the second still finds something serious', async () => {
+    const serious: ReviewOutcome = { verdict: 'needs-fixes', summary: 'No.', notes: [{ block: 3, quote: 'RPE 8', problem: 'Too hard.', severity: 'serious' }], model: 'stand-in' };
+    let n = 0;
+    const h = harness({ edit: async () => replaceBlock(4, (b) => (b.beginner!.rpe = String(5 + n++))), review: async () => (h.calls.review++, serious) });
+    for (let i = 0; i < 3; i++) {
+      h.clock.at = new Date(Date.parse('2026-11-10T10:00:00Z') + i * 3_600_000).toISOString();
+      await h.tick();
+    }
+    expect(h.calls.review).toBe(2);
+    expect(h.sent.map((e) => e.kind)).toEqual(['ready']);
+  });
+
+  it('tells the reviewer what the code checks already flagged, so it does not repeat them', async () => {
+    const prompts: string[] = [];
+    const h = harness({
+      write: async (p) => sampleFor(p, (d) => (d.blocks![0].text = 'The Men Open sled push is 150 kg including the sled.')),
+      review: async (p) => (prompts.push(p), publishable),
     });
     await h.tick();
     h.clock.at = '2026-11-10T11:00:00Z';
     await h.tick();
-    const [g] = await store.listAllGuides();
-    expect(g.revision).toBe(2);
-    expect(h.sent[0].review && 'notes' in h.sent[0].review ? h.sent[0].review.notes.length : 0).toBe(1);
+    expect(prompts[0]).toMatch(/ALREADY FLAGGED BY THE CODE CHECKS[\s\S]*Block 1: .*150 kg/);
   });
 
   it('carries on when the review is skipped, and says so', async () => {
@@ -350,17 +432,51 @@ describe('revisions from comments', () => {
     expect(buildReviewEmail(revised).text).toContain('Changed: block 4.');
   });
 
-  it('hands the article back to Jon after three rounds', async () => {
+  it('does not start a revision from a comment alone: Jon starts it, and it runs at once, one call per step, with no email', async () => {
+    const h = harness({ edit: async () => (h.calls.edit++, replaceBlock(4, (b) => (b.beginner!.steps![0] = '3 × 15 s wall drive'))) });
+    const g = await waitingArticle(h);
+    const sentBefore = h.sent.length;
+    await expect(startRevision(g.slug, { reReview: false })).rejects.toBeInstanceOf(EngineRequestError);
+    await store.addComment({ slug: g.slug, revision: g.revision, blockIndex: 3, text: 'Make the first wall drive 15 s.', by: 'coach@example.com' });
+    expect((await store.getGuide(g.slug))?.status).toBe('awaiting_review');
+
+    await startRevision(g.slug, { reReview: false });
+    expect((await store.getGuide(g.slug))?.status).toBe('revising');
+    const first = await stepArticle(g.slug, h.deps);
+    expect(first).toMatchObject({ stage: 'done', progressed: true });
+    expect(h.calls).toMatchObject({ edit: 1, review: 1 }); // the review was the draft's, before
+    expect((await store.getGuide(g.slug))?.status).toBe('awaiting_review');
+    expect((await store.listComments(g.slug)).map((c) => c.status)).toEqual(['resolved']);
+    expect((await getRun(g.slug))?.changedBlocks).toEqual([4]);
+    expect(h.sent.length).toBe(sentBefore);
+    expect((await stepArticle(g.slug, h.deps)).progressed).toBe(false);
+  });
+
+  it('sends a revision to the reviewer as well when Jon asks, one step for the revision and one for the review', async () => {
+    const h = harness({ edit: async () => replaceBlock(4, (b) => (b.beginner!.steps![0] = '3 × 15 s wall drive')) });
+    const g = await waitingArticle(h);
+    await store.addComment({ slug: g.slug, revision: g.revision, blockIndex: 3, text: 'Make the first wall drive 15 s.', by: 'coach@example.com' });
+    await startRevision(g.slug, { reReview: true });
+    expect((await stepArticle(g.slug, h.deps)).stage).toBe('review');
+    expect(h.calls.review).toBe(1);
+    expect((await stepArticle(g.slug, h.deps)).stage).toBe('done');
+    expect(h.calls.review).toBe(2);
+  });
+
+  it('sends an article back to the reviewer on request, after Jon has edited it himself', async () => {
     const h = harness();
     const g = await waitingArticle(h);
-    const run = (await getRun(g.slug))!;
-    db.rawSet('guideRuns', g.slug, { ...run, round: 3 });
-    await store.addComment({ slug: g.slug, revision: g.revision, blockIndex: null, text: 'Still not right.', by: 'coach@example.com' });
-    await store.updateGuideState(g.slug, { status: 'revising' });
-    h.clock.at = '2026-11-10T12:00:00Z';
-    await h.tick();
-    expect(h.sent.at(-1)?.kind).toBe('gave-up');
+    await startReReview(g.slug);
+    expect((await stepArticle(g.slug, h.deps)).stage).toBe('done');
+    expect(h.calls.review).toBe(2);
     expect((await store.getGuide(g.slug))?.status).toBe('awaiting_review');
+  });
+
+  it('reports a busy engine instead of waiting for it', async () => {
+    const h = harness();
+    const g = await waitingArticle(h);
+    db.rawSet('contentSettings', 'engineLock', { lockedUntil: Date.parse(h.clock.at) + 60_000 });
+    expect(await stepArticle(g.slug, h.deps)).toMatchObject({ busy: true, progressed: false });
   });
 
   it('sends one reminder after three days waiting', async () => {

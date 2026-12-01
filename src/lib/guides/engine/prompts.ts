@@ -38,6 +38,7 @@ import type { GuideComment } from '../store';
 import { linkCandidates, type Subject } from '../related';
 import { SITE_PAGES, TOOLS, TOOL_IDS, pillar as pillarOf, type PillarId, type ToolId } from '../topics';
 import type { Guide } from '../types';
+import type { ModelReview } from './models';
 import { ADDED_WORDS_MAX } from '../backlinks';
 import { toLoose, type DraftContent } from './shape';
 
@@ -162,7 +163,7 @@ export function draftPrompt(topic: BriefTopic, published: BriefArticle[]): strin
     CTA_IDS.map((id) => `${id}: ${CTAS[id].headline}${CTAS[id].use ? ` (for ${CTAS[id].use})` : ''}`).join('\n'),
     '',
     'FACTS. Use only these for race standards, loads, distances and product details:',
-    JSON.stringify(factsFor(topic.pillar), null, 1),
+    JSON.stringify(factsFor(topic.pillar)),
     '',
     published.length
       ? `PUBLISHED ARTICLES. Do not repeat their point:\n${published.map((g) => `- ${g.title}`).join('\n')}`
@@ -249,18 +250,36 @@ THE COACHING BIBLE
 `;
 
 /** The reviewer's material: the facts and the numbered draft. */
-export function reviewPrompt(question: string, pillar: PillarId, content: DraftContent): string {
+export function reviewPrompt(
+  question: string,
+  pillar: PillarId,
+  content: DraftContent,
+  opts: { earlier?: Pick<ModelReview, 'notes'>; flagged?: Pick<Issue, 'message' | 'block'>[] } = {},
+): string {
+  const { earlier, flagged = [] } = opts;
   return [
     `QUESTION THE ARTICLE ANSWERS: ${question}`,
     '',
     'FACTS IT MAY STATE:',
-    JSON.stringify(factsFor(pillar), null, 1),
+    JSON.stringify(factsFor(pillar)),
     '',
     'THE DRAFT (blocks numbered from 1):',
     numbered(content),
     '',
+    // Said once by the code checks: the reviewer's tokens go on what only it can see.
+    flagged.length
+      ? `ALREADY FLAGGED BY THE CODE CHECKS. Do not repeat these:\n${flagged.map((p) => `- ${p.block ? `Block ${p.block}: ` : ''}${p.message}`).join('\n')}\n`
+      : '',
+    // A second round checks the writer's fixes rather than reading from scratch.
+    earlier
+      ? `THIS IS A SECOND READING. The writer has revised the draft to address your earlier notes:\n${earlier.notes
+          .map((n) => `- ${n.block ? `Block ${n.block}` : 'Whole article'} (${n.severity}): "${n.quote}": ${n.problem}`)
+          .join('\n')}\nNote only what is still wrong or newly wrong, serious problems first. Do not repeat a note that has been dealt with.\n`
+      : '',
     'Answer with JSON only, matching the schema. Use block 0 for a note about the whole article.',
-  ].join('\n');
+  ]
+    .filter((line) => line !== '')
+    .join('\n');
 }
 
 /** Asks where, in each older article, a link to the new one would read naturally. */

@@ -2,7 +2,8 @@
 //
 // The engine wired to the real world: Gemini and Claude for the model calls,
 // and the site's mail transport for the review and link emails. Imported only by the hourly
-// maintenance job, so tests and pages never load a model SDK through it.
+// maintenance job and the admin's server actions (Jon's "now" buttons), so
+// tests and pages never load a model SDK through it.
 
 import { sendEmail } from '@/lib/email/service';
 import { buildEngineEmail } from '../email';

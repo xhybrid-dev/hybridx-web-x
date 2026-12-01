@@ -20,7 +20,10 @@ import { asQuestion } from '@/lib/guides/harvest/analyse';
 import { appSourceRows, FLAG_WORDS, leadsByGuide, listClicks, performanceRows } from '@/lib/guides/performance';
 import { getAppSignupsBySrc } from '@/lib/marketing-bridge';
 import { guideSrc } from '@/lib/app-links';
-import { engineOn, getEngineStatus, getRun, pipelineStatus } from '@/lib/guides/engine/run';
+import { ACTIVE_STAGES, DRAFT_REVIEWS, engineOn, getEngineStatus, getRun, listInFlight, pipelineStatus, type Run } from '@/lib/guides/engine/run';
+import type { ReviewNote } from '@/lib/guides/engine/models';
+import EngineProgress, { type ProgressStep } from '@/components/admin/guides/EngineProgress';
+import PendingButton from '@/components/admin/guides/PendingButton';
 import { REVIEWER_MODEL, WRITER_MODEL } from '@/ai/models';
 import { BRIEF_MAX, isDraftable, isEngineSkipped, listTopics } from '@/lib/guides/queue';
 import { DAY_NAMES, describeSlot, nextFreeSlot, type EngineSettings } from '@/lib/guides/slots';
@@ -42,6 +45,10 @@ import {
   commentOnGuide,
   decideLinkAction,
   createGuide,
+  draftTopicNowAction,
+  reReviewGuideNow,
+  reviseGuideNow,
+  stepGuideAction,
   markGuideCheckedAction,
   moveTopicAction,
   requeueEngineSkippedAction,
@@ -167,21 +174,34 @@ export default async function GuidesAdmin({
 /* ── The queue ───────────────────────────────────────────────────────────── */
 
 async function Queue() {
-  const [guides, settings, taken, waitingLinks, lastRun] = await Promise.all([
+  const [guides, settings, taken, waitingLinks, lastRun, inFlight] = await Promise.all([
     listAllGuides(),
     getEngineSettings(),
     takenSlots(),
     listProposals({ status: 'proposed' }),
     getEngineStatus().catch(() => null),
+    listInFlight().catch(() => [] as Run[]),
   ]);
+  const working = new Map(inFlight.map((r) => [r.slug, r]));
   const linkTargets = [...new Set(waitingLinks.map((p) => p.target))];
   const next = nextFreeSlot(new Date(), taken, settings);
   const dueCount = reviewsDue(guides, new Date()).length;
-  const groups: { title: string; statuses: GuideStatus[]; empty: string }[] = [
-    { title: 'Waiting for you', statuses: ['awaiting_review', 'revising', 'drafting'], empty: 'Nothing to review.' },
-    { title: 'Scheduled', statuses: ['scheduled', 'approved'], empty: 'Nothing scheduled.' },
-    { title: 'Published', statuses: ['published'], empty: 'Nothing published yet.' },
-    { title: 'Turned down and retired', statuses: ['rejected', 'retired'], empty: 'None.' },
+  const withEngine = (g: Guide) => working.has(g.slug) || g.status === 'drafting' || g.status === 'revising';
+  const groups: { title: string; rows: Guide[]; empty: string; note?: string }[] = [
+    { title: 'Needs your review', rows: guides.filter((g) => g.status === 'awaiting_review' && !withEngine(g)), empty: 'Nothing waiting for you.' },
+    {
+      title: 'With the engine',
+      rows: guides.filter(withEngine),
+      empty: 'Nothing in progress.',
+      note: 'Open one to watch it, or to carry it on now instead of waiting for the hourly run.',
+    },
+    {
+      title: 'Scheduled',
+      rows: guides.filter((g) => g.status === 'scheduled' || g.status === 'approved').sort((a, b) => (a.publishAt ?? '').localeCompare(b.publishAt ?? '')),
+      empty: 'Nothing scheduled.',
+    },
+    { title: 'Published', rows: guides.filter((g) => g.status === 'published'), empty: 'Nothing published yet.' },
+    { title: 'Turned down and retired', rows: guides.filter((g) => g.status === 'rejected' || g.status === 'retired'), empty: 'None.' },
   ];
 
   return (
@@ -208,7 +228,7 @@ async function Queue() {
         return (
           <p role="status" className="rounded-md border p-3 text-sm">
             <strong>The engine is holding back new drafts</strong> ({parts.join(', ')}). It drafts only while fewer than two articles wait for you
-            and fewer than three are waiting or scheduled ahead. Approve, schedule or turn down a waiting article, and the next hourly run drafts another.
+            and fewer than three are waiting or scheduled ahead. Approve, schedule or turn down a waiting article, and the next hourly run drafts another. &ldquo;Draft now&rdquo; on a topic, or a new article, does not wait for room.
           </p>
         );
       })()}
@@ -243,39 +263,47 @@ async function Queue() {
           </ul>
         </section>
       )}
-      {groups.map((group) => {
-        const rows = guides
-          .filter((g) => group.statuses.includes(g.status))
-          .sort((a, b) =>
-            group.title === 'Scheduled' ? (a.publishAt ?? '').localeCompare(b.publishAt ?? '') : 0,
-          );
-        return (
-          <section key={group.title} className="space-y-3">
-            <h2 className="font-headline text-lg font-bold">
-              {group.title} <span className="font-normal text-muted-foreground">({rows.length})</span>
-            </h2>
-            {rows.length === 0 ? (
-              <p className="text-sm text-muted-foreground">{group.empty}</p>
-            ) : (
-              <ul className="divide-y rounded-lg border">
-                {rows.map((g) => (
-                  <li key={g.slug}>
-                    <Link href={`${BASE}/${g.slug}`} className="flex flex-wrap items-baseline justify-between gap-2 px-4 py-3 hover:bg-secondary/60">
-                      <span className="font-semibold">{g.title}</span>
-                      <span className="text-sm text-muted-foreground">{statusLine(g)}</span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-        );
-      })}
+      <p className="text-sm">
+        <Link href={`${BASE}/new`} className="font-semibold underline underline-offset-4">
+          Write a new article from a brief
+        </Link>{' '}
+        · drafted at once, then checked, reviewed and fixed while you watch.
+      </p>
+      {groups.map((group) => (
+        <section key={group.title} className="space-y-3">
+          <h2 className="font-headline text-lg font-bold">
+            {group.title} <span className="font-normal text-muted-foreground">({group.rows.length})</span>
+          </h2>
+          {group.rows.length > 0 && group.note && <p className="text-sm text-muted-foreground">{group.note}</p>}
+          {group.rows.length === 0 ? (
+            <p className="text-sm text-muted-foreground">{group.empty}</p>
+          ) : (
+            <ul className="divide-y rounded-lg border">
+              {group.rows.map((g) => (
+                <li key={g.slug}>
+                  <Link href={`${BASE}/${g.slug}`} className="flex flex-wrap items-baseline justify-between gap-2 px-4 py-3 hover:bg-secondary/60">
+                    <span className="font-semibold">{g.title}</span>
+                    <span className="text-sm text-muted-foreground">{statusLine(g, working.get(g.slug))}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      ))}
     </div>
   );
 }
 
-function statusLine(g: Guide): string {
+const STAGE_WORDS: Record<string, string> = {
+  revise: 'Revising from your comments',
+  check: 'Code checks next',
+  review: 'AI review next',
+  fix: 'Writer fixing the review notes',
+};
+
+function statusLine(g: Guide, run?: Run): string {
+  if (run && STAGE_WORDS[run.stage]) return `${STAGE_WORDS[run.stage]} · revision ${g.revision}`;
   if (g.status === 'scheduled' && g.publishAt) return `Goes live ${describeSlot(g.publishAt)}`;
   if (g.status === 'published' && g.publishedAt) return `Published ${DATE_TIME.format(new Date(g.publishedAt))}`;
   return `${STATUS_WORDS[g.status]} · revision ${g.revision}, ${DATE_TIME.format(new Date(g.updatedAt))}`;
@@ -289,8 +317,7 @@ const DONE: Record<string, (g: Guide) => string> = {
   unscheduled: () => 'Taken out of its slot. It is waiting for review again.',
   rejected: () => 'Turned down.',
   retired: (g) => (g.redirectTo ? `Retired. Its readers now go to ${g.redirectTo}.` : 'Retired. Its page is gone.'),
-  commented: () => 'Comment saved.',
-  revising: () => 'Comment saved. The engine revises the article on its next hourly run, and emails you when it is ready.',
+  commented: () => 'Comment saved. Add more if you like, then press "Revise now" to send them to the writer.',
   saved: (g) => `Saved as revision ${g.revision}.`,
   'link-applied': () => 'Link accepted, and it is in: the older article has a new revision.',
   'link-accepted': () => 'Link accepted. It goes into the older article when this one goes live.',
@@ -319,6 +346,34 @@ function blockSummary(b: Block): string {
   return text.length > 60 ? text.slice(0, 57) + '…' : text;
 }
 
+/** The path every article takes, for the strip at the top of its page. */
+const PATH: { key: string; label: string }[] = [
+  { key: 'draft', label: 'Drafted' },
+  { key: 'engine', label: 'AI review and fixes' },
+  { key: 'you', label: 'Your review' },
+  { key: 'scheduled', label: 'Scheduled' },
+  { key: 'published', label: 'Live' },
+];
+
+function pathPosition(guide: Guide, active: boolean): number {
+  if (guide.status === 'published') return 4;
+  if (guide.status === 'scheduled' || guide.status === 'approved') return 3;
+  if (active || guide.status === 'drafting' || guide.status === 'revising') return 1;
+  if (guide.status === 'awaiting_review') return 2;
+  return -1;
+}
+
+function progressSteps(run: Run): ProgressStep[] {
+  const steps: ProgressStep[] = [];
+  if (run.kind === 'revision' && (run.stage === 'revise' || run.changedBlocks)) steps.push({ stage: 'revise', label: 'The writer revises it from your comments' });
+  steps.push({ stage: 'check', label: 'Code checks: facts, format, links' });
+  if ((run.maxReviews ?? (run.kind === 'draft' ? DRAFT_REVIEWS : 1)) > 0) {
+    steps.push({ stage: 'review', label: run.kind === 'draft' ? 'AI review (a second reading if it finds anything serious)' : 'AI review' });
+    steps.push({ stage: 'fix', label: 'The writer addresses the review notes' });
+  }
+  return steps;
+}
+
 async function Review({ slug, search }: { slug: string; search: Search }) {
   const guide = await getGuide(slug);
   if (!guide) notFound();
@@ -336,11 +391,16 @@ async function Review({ slug, search }: { slug: string; search: Search }) {
   const action = one(search.action);
   const done = one(search.done);
   const error = one(search.error);
-  const reviewable = guide.status === 'awaiting_review' || guide.status === 'revising';
+  const active = !!run && ACTIVE_STAGES.includes(run.stage);
+  const reviewable = !active && (guide.status === 'awaiting_review' || guide.status === 'revising');
   const placeholders = stillHasPlaceholders(guide);
   const next = nextFreeSlot(new Date(), taken, settings);
   const open = comments.filter((c) => c.status === 'open');
+  const closed = comments.filter((c) => c.status !== 'open');
   const highlight = (name: string) => (action === name ? 'ring-2 ring-accent ring-offset-2 ring-offset-background' : '');
+  const position = pathPosition(guide, active);
+  const latestNotes = run?.review && !('skipped' in run.review) ? run.review.notes : [];
+  const firstNotes = run?.earlierReviews?.flatMap((r) => ('skipped' in r ? [] : r.notes)) ?? [];
 
   return (
     <div className="space-y-8">
@@ -355,25 +415,28 @@ async function Review({ slug, search }: { slug: string; search: Search }) {
         </p>
       )}
 
-      {reviewable && !hasCoachNote(guide) && (
-        <p role="note" className="rounded-md border border-dashed p-3 text-sm">
-          {COACH_NOTE_NUDGE}{' '}
-          <Link href={`${BASE}/${slug}/edit`} className="font-semibold underline underline-offset-4">
-            Open the editor
-          </Link>
-          .
-        </p>
-      )}
-
-      <section className="space-y-2">
+      <section className="space-y-3">
         <p className="text-sm text-muted-foreground">
           {pillarOf(guide.pillar).name} · {STATUS_WORDS[guide.status]} · revision {guide.revision}
         </p>
         <h2 className="font-headline text-2xl font-bold">{guide.title}</h2>
+        {position >= 0 && (
+          <ol aria-label="Where this article is" className="flex flex-wrap gap-x-1 gap-y-2 text-xs">
+            {PATH.map((p, i) => (
+              <li
+                key={p.key}
+                aria-current={i === position ? 'step' : undefined}
+                className={`rounded-full border px-3 py-1 ${i === position ? 'border-accent bg-accent font-semibold text-accent-foreground' : i < position ? 'bg-secondary' : 'text-muted-foreground'}`}
+              >
+                {p.label}
+              </li>
+            ))}
+          </ol>
+        )}
         <div className="flex flex-wrap gap-3 text-sm">
-          {canEdit(guide.status) && (
+          {canEdit(guide.status) && !active && (
             <Link href={`${BASE}/${slug}/edit`} className="underline underline-offset-4">
-              Edit
+              Edit it yourself
             </Link>
           )}
           {guide.status === 'published' && (
@@ -384,45 +447,211 @@ async function Review({ slug, search }: { slug: string; search: Search }) {
         </div>
       </section>
 
-      {/* ── What you can do now ── */}
+      {/* ── The engine at work ── */}
+      {active && run && <EngineProgress slug={slug} stage={run.stage} steps={progressSteps(run)} auto={one(search.run) === '1'} step={stepGuideAction} />}
+
+      {/* ── Your review: what the AI found, your comments, and what to do next ── */}
       {reviewable && (
-        <section id="approve" className={`space-y-3 rounded-lg border p-4 ${highlight('approve')}`}>
-          <h3 className="font-headline font-bold">Approve</h3>
-          {placeholders ? (
-            <p className="text-sm">
-              This article still has placeholder text. <Link className="underline" href={`${BASE}/${slug}/edit`}>Edit it</Link> before approving.
-            </p>
-          ) : (
-            <div className="flex flex-wrap gap-2">
-              <form action={approveGuide}>
-                <input type="hidden" name="slug" value={slug} />
-                <input type="hidden" name="when" value="slot" />
-                <Button type="submit" autoFocus={action === 'approve'}>
-                  Approve for {describeSlot(next)}
-                </Button>
-              </form>
-              <form action={approveGuide}>
-                <input type="hidden" name="slug" value={slug} />
-                <input type="hidden" name="when" value="now" />
-                <Button type="submit" variant="outline">
-                  Publish now
-                </Button>
-              </form>
+        <section id="review" className={`space-y-5 rounded-lg border-2 p-4 ${highlight('approve')} ${highlight('comment')}`}>
+          <h3 className="font-headline text-lg font-bold">Your review</h3>
+
+          {run && (run.review || run.checks || run.error) && (
+            <div className="space-y-2 text-sm">
+              <p>
+                {run.review && 'skipped' in run.review
+                  ? `AI review skipped: ${run.review.skipped}.`
+                  : run.review
+                    ? `AI reviewer: ${run.review.verdict === 'publishable' ? 'publishable' : 'still needs fixes'}${run.reviewRound && run.reviewRound > 1 ? ` after ${run.reviewRound} readings` : ''}. ${run.review.summary}`
+                    : 'No AI review on this revision (you can ask for one below).'}{' '}
+                {run.reviewFixes > 0 && `The writer has already addressed its notes${run.changedBlocks?.length ? ` (changed block${run.changedBlocks.length === 1 ? '' : 's'} ${run.changedBlocks.join(', ')})` : ''}.`}
+              </p>
+              {run.checks && run.checks.errors.length > 0 && (
+                <p className="font-semibold">
+                  {run.checks.errors.length} problem(s) the code checks still flag: see below.
+                </p>
+              )}
+              {run.error && <p>A step failed: {run.error}</p>}
+              <details className="rounded-md bg-secondary/40 p-3">
+                <summary className="cursor-pointer font-semibold">What the checks and the reviewer found</summary>
+                <div className="mt-2 space-y-2">
+                  {run.checks && (
+                    <>
+                      <p>{run.checks.errors.length ? `${run.checks.errors.length} problem(s) still flagged` : 'All checks passed'} · {run.checks.words} words</p>
+                      <ul className="list-disc space-y-1 pl-5">
+                        {run.checks.errors.map((i, n) => (
+                          <li key={`e${n}`}>
+                            <strong>Problem{i.block ? ` (block ${i.block})` : ''}:</strong> {i.message}
+                          </li>
+                        ))}
+                        {run.checks.warnings.map((i, n) => (
+                          <li key={`w${n}`}>
+                            For you to judge{i.block ? ` (block ${i.block})` : ''}: {i.message}
+                          </li>
+                        ))}
+                      </ul>
+                    </>
+                  )}
+                  {firstNotes.length > 0 && (
+                    <>
+                      <p className="font-semibold">First reading (sent back to the writer)</p>
+                      <ReviewNotes notes={firstNotes} />
+                    </>
+                  )}
+                  {latestNotes.length > 0 && (
+                    <>
+                      <p className="font-semibold">{firstNotes.length ? 'Latest reading' : 'Its notes'}{run.fixedRound === run.reviewRound ? ' (sent to the writer)' : ''}</p>
+                      <ReviewNotes notes={latestNotes} />
+                    </>
+                  )}
+                </div>
+              </details>
             </div>
           )}
-          {open.length > 0 && <p className="text-sm text-muted-foreground">There {open.length === 1 ? 'is 1 open comment' : `are ${open.length} open comments`} below.</p>}
+
+          {!hasCoachNote(guide) && (
+            <p role="note" className="rounded-md border border-dashed p-3 text-sm">
+              {COACH_NOTE_NUDGE}{' '}
+              <Link href={`${BASE}/${slug}/edit`} className="font-semibold underline underline-offset-4">
+                Open the editor
+              </Link>
+              .
+            </p>
+          )}
+
+          {/* 1. Comment */}
+          <div id="comments" className="space-y-3">
+            <h4 className="font-semibold">1. Comment on anything that should change</h4>
+            {open.length > 0 && (
+              <ul className="space-y-2">
+                {open.map((c) => (
+                  <li key={c.id} className="rounded-lg border p-3 text-sm">
+                    <p className="text-xs text-muted-foreground">
+                      {c.blockIndex === null ? 'Whole article' : `Block ${c.blockIndex + 1}`} · {DATE_TIME.format(new Date(c.createdAt))}
+                    </p>
+                    <p className="mt-1 whitespace-pre-wrap">{c.text}</p>
+                    <form action={resolveGuideComment} className="mt-2">
+                      <input type="hidden" name="slug" value={slug} />
+                      <input type="hidden" name="id" value={c.id} />
+                      <Button type="submit" size="sm" variant="ghost">
+                        Remove
+                      </Button>
+                    </form>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <form id="comment" action={commentOnGuide} className="space-y-2">
+              <input type="hidden" name="slug" value={slug} />
+              <label className="sr-only" htmlFor="comment-on">
+                Comment on
+              </label>
+              <select id="comment-on" name="blockIndex" className="h-10 w-full rounded-md border bg-background px-3 text-sm" defaultValue="">
+                <option value="">The whole article</option>
+                {guide.blocks.map((b, i) => (
+                  <option key={i} value={i}>
+                    Block {i + 1}: {blockSummary(b)}
+                  </option>
+                ))}
+              </select>
+              <Textarea name="text" rows={3} placeholder="What should change?" autoFocus={action === 'comment'} aria-label="Comment" />
+              <Button type="submit" variant="outline">
+                Add comment
+              </Button>
+            </form>
+          </div>
+
+          {/* 2. Send back */}
+          <div className="space-y-2">
+            <h4 className="font-semibold">2. Send it back to the writer, now</h4>
+            {open.length === 0 ? (
+              <p className="text-sm text-muted-foreground">Add a comment first. Nothing is revised until you press the button.</p>
+            ) : (
+              <form action={reviseGuideNow} className="space-y-2">
+                <input type="hidden" name="slug" value={slug} />
+                <label className="flex items-center gap-2 text-sm">
+                  <input type="checkbox" name="reReview" /> Then have the AI reviewer read it again (slower, and the costlier call)
+                </label>
+                <Button type="submit">
+                  Revise now from {open.length === 1 ? 'this comment' : `these ${open.length} comments`}
+                </Button>
+              </form>
+            )}
+            <form action={reReviewGuideNow}>
+              <input type="hidden" name="slug" value={slug} />
+              <Button type="submit" size="sm" variant="ghost">
+                Or: ask the AI reviewer to read it again as it stands (after your own edits)
+              </Button>
+            </form>
+          </div>
+
+          {/* 3. Approve */}
+          <div id="approve" className="space-y-2">
+            <h4 className="font-semibold">3. Or approve it</h4>
+            {placeholders ? (
+              <p className="text-sm">
+                This article still has placeholder text. <Link className="underline" href={`${BASE}/${slug}/edit`}>Edit it</Link> before approving.
+              </p>
+            ) : (
+              <>
+                {open.length > 0 && (
+                  <p className="text-sm text-muted-foreground">
+                    {open.length === 1 ? 'Your comment is' : `Your ${open.length} comments are`} still open: approving publishes it as it stands.
+                  </p>
+                )}
+                <div className="flex flex-wrap gap-2">
+                  <form action={approveGuide}>
+                    <input type="hidden" name="slug" value={slug} />
+                    <input type="hidden" name="when" value="slot" />
+                    <Button type="submit" autoFocus={action === 'approve'} variant={open.length ? 'outline' : 'default'}>
+                      Approve for {describeSlot(next)}
+                    </Button>
+                  </form>
+                  <form action={approveGuide}>
+                    <input type="hidden" name="slug" value={slug} />
+                    <input type="hidden" name="when" value="now" />
+                    <Button type="submit" variant="outline">
+                      Publish now
+                    </Button>
+                  </form>
+                </div>
+              </>
+            )}
+          </div>
+
+          <details className="text-sm">
+            <summary className="cursor-pointer font-semibold">Or turn it down</summary>
+            <form action={rejectGuide} className="mt-2 space-y-2">
+              <input type="hidden" name="slug" value={slug} />
+              <Textarea name="reason" rows={2} placeholder="Why? So the topic is not offered again." aria-label="Reason" />
+              <Button type="submit" variant="outline">
+                Turn down
+              </Button>
+            </form>
+          </details>
         </section>
       )}
 
       {guide.status === 'scheduled' && guide.publishAt && (
         <section className="space-y-3 rounded-lg border p-4">
           <h3 className="font-headline font-bold">Goes live {describeSlot(guide.publishAt)}</h3>
-          <form action={unscheduleGuide}>
-            <input type="hidden" name="slug" value={slug} />
-            <Button type="submit" variant="outline">
-              Take it out of its slot
-            </Button>
-          </form>
+          <div className="flex flex-wrap gap-2">
+            <form action={unscheduleGuide}>
+              <input type="hidden" name="slug" value={slug} />
+              <Button type="submit" variant="outline">
+                Take it out of its slot (to comment or revise)
+              </Button>
+            </form>
+          </div>
+          <details className="text-sm">
+            <summary className="cursor-pointer font-semibold">Or turn it down</summary>
+            <form action={rejectGuide} className="mt-2 space-y-2">
+              <input type="hidden" name="slug" value={slug} />
+              <Textarea name="reason" rows={2} placeholder="Why? So the topic is not offered again." aria-label="Reason" />
+              <Button type="submit" variant="outline">
+                Turn down
+              </Button>
+            </form>
+          </details>
         </section>
       )}
 
@@ -430,48 +659,6 @@ async function Review({ slug, search }: { slug: string; search: Search }) {
         <p className="rounded-lg border p-4 text-sm">
           <strong>Turned down:</strong> {guide.rejectionReason}
         </p>
-      )}
-
-      {/* ── What the checks and the reviewer found (drafts from the engine) ── */}
-      {run && (run.checks || run.review || run.error) && (
-        <section className="space-y-2 rounded-lg border p-4 text-sm">
-          <h3 className="font-headline font-bold">What the checks and the reviewer found</h3>
-          {run.error && <p>A step failed: {run.error}</p>}
-          {run.checks && (
-            <>
-              <p>{run.checks.errors.length ? `${run.checks.errors.length} problem(s) still flagged` : 'All checks passed'} · {run.checks.words} words</p>
-              <ul className="list-disc space-y-1 pl-5">
-                {run.checks.errors.map((i, n) => (
-                  <li key={`e${n}`}>
-                    <strong>Problem{i.block ? ` (block ${i.block})` : ''}:</strong> {i.message}
-                  </li>
-                ))}
-                {run.checks.warnings.map((i, n) => (
-                  <li key={`w${n}`}>
-                    For you to judge{i.block ? ` (block ${i.block})` : ''}: {i.message}
-                  </li>
-                ))}
-              </ul>
-            </>
-          )}
-          {run.review &&
-            ('skipped' in run.review ? (
-              <p>Second-model review skipped: {run.review.skipped}.</p>
-            ) : (
-              <>
-                <p>
-                  Reviewer: {run.review.verdict === 'publishable' ? 'publishable' : 'needs fixes'}. {run.review.summary}
-                </p>
-                <ul className="list-disc space-y-1 pl-5">
-                  {run.review.notes.map((note, n) => (
-                    <li key={n}>
-                      <strong>{note.severity === 'serious' ? 'Serious' : 'Minor'}{note.block ? ` (block ${note.block})` : ''}:</strong> &ldquo;{note.quote}&rdquo; {note.problem}
-                    </li>
-                  ))}
-                </ul>
-              </>
-            ))}
-        </section>
       )}
 
       {/* ── Links from older articles to this one ── */}
@@ -548,73 +735,36 @@ async function Review({ slug, search }: { slug: string; search: Search }) {
           </p>
         </div>
         <div className="space-y-6 rounded-lg border p-4 md:p-6">
-          {guide.blocks.map((block, i) => (
-            <div key={i}>
-              <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Block {i + 1}</p>
-              <ArticleBody slug={slug} blocks={[block]} articles={articles} />
-            </div>
-          ))}
+          {guide.blocks.map((block, i) => {
+            const changed = reviewable && run?.changedBlocks?.includes(i + 1);
+            return (
+              <div key={i} className={changed ? 'border-l-4 border-accent pl-3' : undefined}>
+                <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                  Block {i + 1}
+                  {changed ? ' · changed' : ''}
+                </p>
+                <ArticleBody slug={slug} blocks={[block]} articles={articles} />
+              </div>
+            );
+          })}
         </div>
       </section>
 
-      {/* ── Comments ── */}
-      <section id="comments" className="space-y-3">
-        <h3 className="font-headline font-bold">Comments</h3>
-        {comments.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No comments yet.</p>
-        ) : (
-          <ul className="space-y-2">
-            {comments.map((c) => (
-              <li key={c.id} className="rounded-lg border p-3 text-sm">
-                <p className="text-xs text-muted-foreground">
-                  {c.blockIndex === null ? 'Whole article' : `Block ${c.blockIndex + 1}`} · revision {c.revision} ·{' '}
-                  {DATE_TIME.format(new Date(c.createdAt))} · {c.status === 'open' ? 'Open' : 'Done'}
-                </p>
-                <p className="mt-1 whitespace-pre-wrap">{c.text}</p>
-                {c.status === 'open' && (
-                  <form action={resolveGuideComment} className="mt-2">
-                    <input type="hidden" name="slug" value={slug} />
-                    <input type="hidden" name="id" value={c.id} />
-                    <Button type="submit" size="sm" variant="ghost">
-                      Mark done
-                    </Button>
-                  </form>
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
-        {canEdit(guide.status) && (
-          <form id="comment" action={commentOnGuide} className={`space-y-2 rounded-lg border p-4 ${highlight('comment')}`}>
+      {/* ── Comments on a published article, and the history ── */}
+      {!reviewable && canEdit(guide.status) && !active && guide.status !== 'scheduled' && (
+        <section className="space-y-2">
+          <h3 className="font-headline font-bold">Leave a note</h3>
+          <form id="comment" action={commentOnGuide} className="space-y-2 rounded-lg border p-4">
             <input type="hidden" name="slug" value={slug} />
-            <label className="block text-sm font-semibold" htmlFor="comment-on">
-              Comment on
-            </label>
-            <select id="comment-on" name="blockIndex" className="h-10 w-full rounded-md border bg-background px-3 text-sm" defaultValue="">
-              <option value="">The whole article</option>
-              {guide.blocks.map((b, i) => (
-                <option key={i} value={i}>
-                  Block {i + 1}: {blockSummary(b)}
-                </option>
-              ))}
-            </select>
-            <Textarea name="text" rows={3} placeholder="What should change?" autoFocus={action === 'comment'} aria-label="Comment" />
-            <Button type="submit">Save comment</Button>
+            <input type="hidden" name="blockIndex" value="" />
+            <Textarea name="text" rows={2} placeholder="A note for later. It does not change the article." aria-label="Comment" />
+            <Button type="submit" variant="outline">
+              Save note
+            </Button>
           </form>
-        )}
-      </section>
-
-      {/* ── Turn down or retire ── */}
-      {(reviewable || guide.status === 'scheduled') && (
-        <form action={rejectGuide} className="space-y-2 rounded-lg border p-4">
-          <input type="hidden" name="slug" value={slug} />
-          <h3 className="font-headline font-bold">Turn it down</h3>
-          <Textarea name="reason" rows={2} placeholder="Why? So the topic is not offered again." aria-label="Reason" />
-          <Button type="submit" variant="outline">
-            Turn down
-          </Button>
-        </form>
+        </section>
       )}
+
       {guide.status === 'published' && (
         <form action={retireGuide} className="space-y-2 rounded-lg border p-4">
           <input type="hidden" name="slug" value={slug} />
@@ -627,17 +777,42 @@ async function Review({ slug, search }: { slug: string; search: Search }) {
         </form>
       )}
 
-      <section className="space-y-2 text-sm text-muted-foreground">
-        <h3 className="font-headline font-bold text-foreground">Revisions</h3>
-        <ul>
+      <details className="space-y-2 text-sm text-muted-foreground">
+        <summary className="cursor-pointer font-headline font-bold text-foreground">History</summary>
+        {closed.length > 0 && (
+          <ul className="mt-2 space-y-1">
+            {closed.map((c) => (
+              <li key={c.id}>
+                Comment on {c.blockIndex === null ? 'the whole article' : `block ${c.blockIndex + 1}`} (revision {c.revision}, done): {c.text}
+              </li>
+            ))}
+          </ul>
+        )}
+        <ul className="mt-2">
           {revisions.map((r) => (
             <li key={r.revision}>
               Revision {r.revision} · saved {DATE_TIME.format(new Date(r.savedAt))}
             </li>
           ))}
         </ul>
-      </section>
+      </details>
     </div>
+  );
+}
+
+function ReviewNotes({ notes }: { notes: ReviewNote[] }) {
+  return (
+    <ul className="list-disc space-y-1 pl-5">
+      {notes.map((note, n) => (
+        <li key={n}>
+          <strong>
+            {note.severity === 'serious' ? 'Serious' : 'Minor'}
+            {note.block ? ` (block ${note.block})` : ''}:
+          </strong>{' '}
+          &ldquo;{note.quote}&rdquo; {note.problem}
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -659,18 +834,16 @@ async function Edit({ slug }: { slug: string }) {
 /* ── A new article ───────────────────────────────────────────────────────── */
 
 async function NewArticle({ error }: { error?: string }) {
-  const [guides, settings] = await Promise.all([listAllGuides(), getEngineSettings()]);
-  const pipeline = pipelineStatus(guides, new Date());
-  const next = !engineOn()
-    ? 'The drafting engine is switched off (CONTENT_ENGINE_MODE), so nothing is drafted until it is on. You can still write it yourself.'
-    : settings.paused
-      ? 'The engine is paused in settings, so this waits until you resume it.'
-      : !pipeline.room
-        ? `The engine is holding back new drafts (${pipeline.waiting} waiting for you, ${pipeline.ahead} scheduled and not yet live), so this waits until you have reviewed one.`
-        : 'The engine drafts it on its next hourly run, ahead of everything else queued, then emails you when it is ready to review.';
   return (
-    <form action={createGuide} className="space-y-4 rounded-lg border p-4">
-      <h2 className="font-headline text-xl font-bold">New article</h2>
+    <form action={createGuide} className="space-y-5 rounded-lg border p-4">
+      <div className="space-y-1">
+        <h2 className="font-headline text-xl font-bold">New article</h2>
+        <p className="text-sm text-muted-foreground">
+          Give it the question and a brief. The writer drafts it straight away; then, while you watch, the code checks it, the AI reviewer reads
+          it, and the writer addresses the reviewer&rsquo;s notes (a second reading if anything serious was found). It then waits for your review,
+          where you can comment and send it back as often as you like. Nothing publishes without your approval.
+        </p>
+      </div>
       {error && (
         <p role="alert" className="text-sm font-semibold">
           {error}
@@ -678,13 +851,13 @@ async function NewArticle({ error }: { error?: string }) {
       )}
       <div className="space-y-1.5">
         <label htmlFor="title" className="text-sm font-semibold">
-          Title: the question it answers
+          1. The question it answers
         </label>
         <Input id="title" name="title" maxLength={70} placeholder="How do I train the sled push without a sled?" required />
       </div>
       <div className="space-y-1.5">
         <label htmlFor="pillar" className="text-sm font-semibold">
-          Topic
+          2. Topic
         </label>
         <select id="pillar" name="pillar" className="h-10 w-full rounded-md border bg-background px-3 text-sm">
           {PILLARS.map((p) => (
@@ -696,28 +869,34 @@ async function NewArticle({ error }: { error?: string }) {
       </div>
       <div className="space-y-1.5">
         <label htmlFor="brief" className="text-sm font-semibold">
-          Brief (optional): the angle, what to cover, what to leave out
+          3. Brief: who it is for, the angle, what to cover and what to leave out
         </label>
         <Textarea
           id="brief"
           name="brief"
-          rows={4}
+          rows={5}
           maxLength={BRIEF_MAX}
           placeholder="For gym-goers with no sled. Use a prowler or a heavy bench push. Keep it to one workout."
         />
-        <p className="text-xs text-muted-foreground">Used only by "Draft it with the engine". The engine still checks every fact against the site's own.</p>
+        <p className="text-xs text-muted-foreground">
+          The writer gets this as a note from the editor. Facts it needs that the site does not hold (a product, a new event) go here too: it
+          will not invent them, and every fact is still checked against the site&rsquo;s own.
+        </p>
       </div>
-      <p role="status" className="rounded-md bg-secondary/50 p-3 text-sm">
-        <strong>Draft it with the engine</strong> puts this at the front of the topic queue. {next}
-      </p>
       <div className="flex flex-wrap gap-2">
-        <Button type="submit" name="mode" value="engine">
-          Draft it with the engine
-        </Button>
-        <Button type="submit" name="mode" value="write" variant="outline">
+        <PendingButton name="mode" value="now" pending="Drafting… up to a minute">
+          Draft it now
+        </PendingButton>
+        <PendingButton name="mode" value="engine" variant="outline" pending="Adding…">
+          Add to the front of the queue
+        </PendingButton>
+        <PendingButton name="mode" value="write" variant="ghost" pending="Opening…">
           Write it myself
-        </Button>
+        </PendingButton>
       </div>
+      <p className="text-xs text-muted-foreground">
+        &ldquo;Add to the front of the queue&rdquo; leaves it for the hourly run, which drafts only while fewer than two articles wait for you.
+      </p>
     </form>
   );
 }
@@ -893,6 +1072,12 @@ async function Topics({ done, error, count }: { done?: string; error?: string; c
                     </Button>
                   </form>
                 ))}
+                <form action={draftTopicNowAction}>
+                  <input type="hidden" name="id" value={t.id} />
+                  <PendingButton size="sm" pending="Drafting… up to a minute">
+                    Draft now
+                  </PendingButton>
+                </form>
                 <form action={skipTopicAction} className="flex items-center gap-2">
                   <input type="hidden" name="id" value={t.id} />
                   <Input name="reason" placeholder="Why skip?" className="h-8 w-40" aria-label="Reason for skipping" />
