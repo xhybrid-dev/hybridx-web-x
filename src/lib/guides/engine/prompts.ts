@@ -95,7 +95,7 @@ function linksFor(published: BriefArticle[]): string {
 
 /** The article's fields and block types: what a draft returns, and what an edited article must still meet. */
 const FORMAT = `- title: the question, or a direct claim, at most 60 characters.
-- description: one or two sentences for search results, at most 160 characters, giving the answer. Promise only what the article itself contains: never a download, a full plan or a number it does not state.
+- description: one or two sentences for search results, at most 160 characters, giving the answer.
 - point: the article's insight, in one sentence: the non-obvious thing the athlete will act on (not shown to readers).
 - blocks: the article, in order. Each block has a "type" and only that type's fields:
   - paragraph: text. The FIRST block must be a paragraph that answers the question, with a concrete number.
@@ -110,7 +110,7 @@ const FORMAT = `- title: the question, or a direct claim, at most 60 characters.
   - cta: variant (one of: ${CTA_IDS.join(', ')}). End with exactly one cta.
 - Text fields may use **bold**, *italic* and [link text](/path) with a path from the allowed links. Nothing else.`;
 
-const OUTPUT_RULES = `Return JSON with:\n${FORMAT}`;
+const OUTPUT_RULES = `Return JSON with:\n${FORMAT}\n- The description promises only what the article contains: never a download, a full plan or a number it does not state.`;
 
 const EDIT_RULES = `THE ARTICLE FORMAT, which the article must still meet after your edits:
 ${FORMAT}

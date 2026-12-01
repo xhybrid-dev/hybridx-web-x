@@ -14,7 +14,7 @@ vi.mock('next/headers', () => ({ headers: async () => new Headers() }));
 vi.mock('@/lib/guides/store', () => ({ listPublishedGuides: async () => [] }));
 
 import sitemap from '@/lib/sitemap';
-import { footerColumns, openShopLinks, primaryNav } from '@/lib/site-nav';
+import { MAX_GROUP_LINKS, NEW_FOR_DAYS, footerColumns, isNew, openShopLinks, primaryNav } from '@/lib/site-nav';
 import { APP_LOGIN_URL } from '@/lib/app-links';
 
 const ROOT = process.cwd();
@@ -107,5 +107,38 @@ describe('the navigation', () => {
     expect(header).toContain('APP_LOGIN_URL');
     expect(header).not.toContain('<LogIn');
     expect(header).not.toMatch(/href=\{[^}]*\|\|\s*'#'\}/);
+  });
+
+  it('keeps the header organised: a description per section, a line per page, and no section past its limit', () => {
+    for (const entry of primaryNav()) {
+      if (entry.kind === 'link') {
+        expect(entry.blurb, `${entry.label} needs a blurb`).toBeTruthy();
+        continue;
+      }
+      expect(entry.description, `${entry.label} needs a description`).toBeTruthy();
+      expect(entry.links.length, `${entry.label} has too many links: move some to a hub page`).toBeLessThanOrEqual(MAX_GROUP_LINKS);
+      for (const link of entry.links) {
+        expect(link.blurb, `${link.label} needs a blurb`).toBeTruthy();
+        expect(link.blurb!.length, `${link.label}: keep the blurb to one short line`).toBeLessThanOrEqual(48);
+      }
+    }
+  });
+
+  it('dates every "New" page properly, and lets the badge lapse', () => {
+    for (const link of primaryNav().flatMap((e) => (e.kind === 'link' ? [e] : e.links))) {
+      if (link.addedOn) expect(link.addedOn, link.label).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    }
+    const now = new Date('2026-12-01T12:00:00Z');
+    expect(isNew({ addedOn: '2026-11-30' }, now)).toBe(true);
+    expect(isNew({ addedOn: '2026-10-01' }, now)).toBe(false);
+    expect(isNew({ addedOn: '2026-12-25' }, now)).toBe(false);
+    expect(isNew({}, now)).toBe(false);
+    expect(NEW_FOR_DAYS).toBeGreaterThan(0);
+  });
+
+  it('builds the mobile menu from primaryNav, not a list of its own', () => {
+    const mobile = readFileSync(join(ROOT, 'src/components/MobileNav.tsx'), 'utf8');
+    expect(mobile).not.toMatch(/href="\/[a-z]/);
+    expect(readFileSync(join(ROOT, 'src/components/Header.tsx'), 'utf8')).toContain('<MobileNav items={navItems}');
   });
 });
