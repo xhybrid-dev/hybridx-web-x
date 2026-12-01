@@ -351,6 +351,12 @@ AI-drafted, reviewed and approved by Jon before publishing.
 
 ## Page conventions
 
+- **Menus come from `src/lib/site-nav.ts` only** (header, mobile menu, footer). A page joins by an
+  entry there, in the section that matches why the visitor came (Plans, Tools, Guides, Shop), with
+  a one-line `blurb` and an `addedOn` date for its 45-day "New" badge. How, and what
+  `site-nav.test.ts` checks: `docs/navigation.md`. Never hard-code a link in `Header.tsx`,
+  `MobileNav.tsx` or `Footer.tsx`.
+
 - **Every page's `<main>` is `<main id="main-content" tabIndex={-1}>`.** The skip link in
   the root layout (`SkipLink`) targets it, and `skip-link.test.ts` fails on a page that lacks
   it. `globals.css` removes the focus ring from a programmatically focused `<main>`.
