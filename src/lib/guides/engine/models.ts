@@ -31,8 +31,12 @@ export interface ReviewNote {
   severity: 'serious' | 'minor';
 }
 
+export type ReviewValue = 'high' | 'adequate' | 'low';
+
 export interface ModelReview {
   verdict: 'publishable' | 'needs-fixes';
+  /** How much an athlete who already trains would value it. Absent on reviews from before 1 December 2026. */
+  value?: ReviewValue;
   summary: string;
   notes: ReviewNote[];
   model: string;
@@ -157,6 +161,7 @@ async function ping(): Promise<void> {
 
 const ReviewOutZ = gz.object({
   verdict: gz.enum(['publishable', 'needs-fixes']),
+  value: gz.enum(['high', 'adequate', 'low']),
   summary: gz.string(),
   notes: gz.array(
     gz.object({
@@ -170,6 +175,7 @@ const ReviewOutZ = gz.object({
 
 const ReviewZ = z.object({
   verdict: z.enum(['publishable', 'needs-fixes']),
+  value: z.enum(['high', 'adequate', 'low']).optional(),
   summary: z.string(),
   notes: z
     .array(z.object({ block: z.number().int().min(0), quote: z.string(), problem: z.string(), severity: z.enum(['serious', 'minor']) }))
@@ -202,3 +208,4 @@ export async function pingReviewer(): Promise<void> {
 }
 
 export const liveModels: EngineModels = { write, edit, link, review, ping };
+

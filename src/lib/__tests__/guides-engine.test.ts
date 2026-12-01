@@ -321,6 +321,34 @@ describe('from topic to review email', () => {
     expect(h.sent.map((e) => e.kind)).toEqual(['ready']);
   });
 
+  it('never passes a low-value draft: the writer gets another go and the reviewer a second reading', async () => {
+    const prompts: string[] = [];
+    let reviews = 0;
+    const h = harness({
+      edit: async (p) => (prompts.push(p), replaceBlock(1, (b) => (b.text = b.text + ' Do it twice a week.'))),
+      review: async () => (reviews++ === 0 ? { verdict: 'publishable', value: 'low', summary: 'Generic.', notes: [], model: 'stand-in' } : { ...publishable, value: 'high' }),
+    });
+    for (const at of ['2026-11-10T10:00:00Z', '2026-11-10T11:00:00Z', '2026-11-10T12:00:00Z']) {
+      h.clock.at = at;
+      await h.tick();
+    }
+    expect(reviews).toBe(2);
+    expect(prompts[0]).toContain('SERIOUS: "": Low value');
+    const run = (await getRun((await store.listAllGuides())[0].slug))!;
+    expect(run.earlierReviews?.[0]).toMatchObject({ verdict: 'needs-fixes', value: 'low' });
+    expect(h.sent[0].review).toMatchObject({ value: 'high' });
+  });
+
+  it('sends stock advice back to the writer as a check problem', async () => {
+    const prompts: string[] = [];
+    const h = harness({
+      write: async (p) => sampleFor(p, (d) => (d.blocks![0].text += ' Listen to your body.')),
+      edit: async (p) => (prompts.push(p), { edits: [] }),
+    });
+    await h.tick();
+    expect(prompts[0]).toMatch(/Block 1: Generic advice: "listen to your body"/);
+  });
+
   it('tells the reviewer what the code checks already flagged, so it does not repeat them', async () => {
     const prompts: string[] = [];
     const h = harness({

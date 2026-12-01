@@ -190,7 +190,7 @@ function findings(e: ReviewEmail): string[] {
     if ('skipped' in e.review) out.push(`Second-model review skipped: ${e.review.skipped}.`);
     else {
       const serious = e.review.notes.filter((n) => n.severity === 'serious').length;
-      out.push(`Reviewer: ${e.review.verdict === 'publishable' ? 'publishable' : 'needs fixes'}, ${serious} serious and ${e.review.notes.length - serious} minor note${e.review.notes.length === 1 ? '' : 's'}. ${e.review.summary}`);
+      out.push(`Reviewer: ${e.review.verdict === 'publishable' ? 'publishable' : 'needs fixes'}${e.review.value ? `, value ${e.review.value}` : ''}, ${serious} serious and ${e.review.notes.length - serious} minor note${e.review.notes.length === 1 ? '' : 's'}. ${e.review.summary}`);
       for (const n of e.review.notes) out.push(`${n.severity === 'serious' ? 'Serious' : 'Minor'}${n.block ? ` (block ${n.block})` : ''}: "${n.quote}" ${n.problem}`);
     }
   }

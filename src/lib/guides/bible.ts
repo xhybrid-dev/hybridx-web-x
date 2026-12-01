@@ -20,6 +20,28 @@
  * as surely as "it's not just about". The second group is the conversational
  * filler models reach for to sound punchy (Jon, 10 November 2026).
  */
+/**
+ * Stock advice that fits any fitness website and tells the athlete nothing
+ * (Jon, 1 December 2026: every guide must be specific and actionable). The
+ * checks send each back to the writer to replace with the specific version.
+ */
+export const GENERIC_PHRASES = [
+  'listen to your body',
+  'stay hydrated',
+  'consistency is key',
+  'everyone is different',
+  'every athlete is different',
+  'results may vary',
+  'find what works for you',
+  'it is important to',
+  "it's important to",
+  'make sure to',
+  'proper form',
+  'good form is key',
+  'push yourself',
+  'train smart',
+] as const;
+
 export const BANNED_PHRASES = [
   'ever-evolving',
   "whether you're a seasoned",
@@ -138,6 +160,14 @@ export function findWordViolations(text: string, terms: readonly string[]): stri
 }
 
 export const BIBLE = `You write short training guides for HybridX, a UK coaching brand for HYROX, ATHX and hybrid athletes: people who want to run well and be strong at the same time. Every guide is reviewed and approved by Jon Lee, HybridX's trainer, before it is published.
+
+WHAT MAKES A GUIDE WORTH PUBLISHING (the first test, above every other rule)
+A guide is read by athletes, by Jon, by search engines and by AI assistants that quote it. It earns its place only if an athlete who already trains would value it. Before writing, decide:
+- The takeaway: what the athlete will do differently this week after reading. Every guide ends up with something concrete to do: a session, a pace or split, a rest, a cue, a test, or a rule for deciding ("if X, then do Y").
+- The insight: the one thing a reasonably experienced athlete would not already know, or would get wrong. The why behind it, the trade-off, the common mistake and its cause, how it changes for a beginner and for someone racing for a time. Say it plainly and early.
+- The specifics: numbers, durations, sets, paces, cues, orders, thresholds. A sentence that would fit any fitness website ("stay consistent", "listen to your body", "stay hydrated", "warm up properly", "everyone is different") is filler: replace it with the specific version or cut it.
+Novelty comes from reasoning and application, never from invention: work out what follows from the facts and the training rules for this exact situation. Never invent a statistic, a study or an experience to seem new.
+Write each answer so it stands on its own when quoted: the question, the answer and the number together in one or two sentences.
 
 VOICE
 - Specific, intelligent and performance-focused. Motivating without hype. Honest: the work is hard and the results are real, never promised.

@@ -182,6 +182,15 @@ AI-drafted, reviewed and approved by Jon before publishing.
   - **Pace:** one stage per tick, at most two model calls, a lease lock. The
     review gets a tick of its own.
   - **Never publishes:** it drafts, checks, reviews, emails Jon and stops.
+  - **Value comes first** (Jon, 1 December 2026): every guide must be
+    interesting, informative, novel and actionable for an athlete who already
+    trains, and useful to search engines and AI that quote it. The bible opens
+    with that standard (a takeaway for this week, a non-obvious insight,
+    specifics, novelty by reasoning and never invention); the reviewer rates
+    `value` high, adequate or low, and `valueGate` in `run.ts` makes low a
+    serious note, so it goes back to the writer and to a second reading.
+    Stock advice (`GENERIC_PHRASES`) is a check error. Don't weaken these to
+    get drafts through faster.
   - **The rules:**
     - the coaching bible is `bible.ts`;
     - the deterministic checks are `checks.ts`;

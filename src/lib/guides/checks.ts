@@ -11,7 +11,7 @@
 // these are the rules about content.
 
 import { APP, ATHLETES, DIVISIONS, UNCOVERED_FORMATS } from '@/lib/facts';
-import { BANNED_DASHES, BANNED_PHRASES, MEDICAL_PHRASES, UNITS_AFTER_A_NUMBER, US_SPELLINGS, findWordViolations } from './bible';
+import { BANNED_DASHES, BANNED_PHRASES, GENERIC_PHRASES, MEDICAL_PHRASES, UNITS_AFTER_A_NUMBER, US_SPELLINGS, findWordViolations } from './bible';
 import { plainText } from './inline';
 import { describeDuplicate, findDuplicates } from './duplicates';
 import { linkCandidates, linkedArticles, linksIn, type Subject } from './related';
@@ -164,6 +164,9 @@ function checkWording(units: { block: number; text: string }[]): { errors: Issue
     // Whole words only, with curly apostrophes read as straight: "secure" is
     // not "cure", and "it’s not just about" is "it's not just about".
     for (const phrase of findWordViolations(text, BANNED_PHRASES)) errors.push({ code: 'banned-phrase', block, message: `Banned phrase: "${phrase}".` });
+    for (const phrase of findWordViolations(text, GENERIC_PHRASES)) {
+      errors.push({ code: 'generic', block, message: `Generic advice: "${phrase}". Replace it with the specific version (the number, the cue, the rule) or cut it.` });
+    }
     for (const phrase of findWordViolations(text, MEDICAL_PHRASES)) errors.push({ code: 'medical', block, message: `Medical territory: "${phrase}". Coaching only.` });
     if (findWordViolations(text, BANNED_DASHES).length) errors.push({ code: 'dash', block, message: 'No em dashes or spaced en dashes: use a full stop, comma or colon.' });
     for (const us of findWordViolations(text, usSpellings)) warnings.push({ code: 'us-spelling', block, message: `UK spelling: "${US_SPELLINGS[us]}", not "${us}".` });
