@@ -727,11 +727,12 @@ async function Review({ slug, search }: { slug: string; search: Search }) {
       {/* ── The article, as it will appear, block by block ── */}
       <section className="space-y-4">
         <div className="space-y-1 rounded-lg bg-secondary/50 p-4 text-sm">
+          <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Not shown in the article</p>
           <p>
-            <strong>The point:</strong> {guide.point}
+            <strong>The point (for you and the AI only):</strong> {guide.point}
           </p>
           <p>
-            <strong>Search description:</strong> {guide.description}
+            <strong>Search result snippet (Google and AI tools show this under the title):</strong> {guide.description}
           </p>
         </div>
         <div className="space-y-6 rounded-lg border p-4 md:p-6">
