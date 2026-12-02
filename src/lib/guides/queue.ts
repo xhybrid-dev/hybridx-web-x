@@ -19,6 +19,7 @@
 import { adminFirestore } from '@/lib/firebase-admin';
 import { CANDIDATES, UNBUILT_TOOLS, type Candidate, type FutureTool, type Proof } from './candidates';
 import { describeDuplicate, findDuplicates, type Compared } from './duplicates';
+import { describeOwner, ownerOf } from './owned';
 import { listAllGuides } from './store';
 import type { PillarId, ToolId } from './topics';
 
@@ -167,6 +168,9 @@ export async function addTopic(question: string, pillar: PillarId, now = new Dat
  * question onto the site; this is the check that stops it at the door.
  */
 export async function duplicateOfQuestion(question: string): Promise<string | null> {
+  // A hand-built page exists to answer it: a second answer would compete with that page.
+  const owner = ownerOf(question);
+  if (owner) return `That is what a page of the site is for: ${describeOwner(owner)} Improve that page, or ask a narrower question it does not answer.`;
   const [topics, guides] = await Promise.all([listTopics(), listAllGuides()]);
   const existing: Compared[] = [
     ...topics

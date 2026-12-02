@@ -5,7 +5,7 @@ const db = new FakeFirestore();
 vi.mock('@/lib/firebase-admin', () => ({ adminFirestore: db, adminApp: {}, adminAuth: {} }));
 
 const sc = await import('../google/search-console');
-const { analyse, asQuestion, fit, groupQueries, opportunity, pillarFor, routeGroup, scoreGroup } = await import('../guides/harvest/analyse');
+const { analyse, asQuestion, fit, groupQueries, opportunity, pillarFor, routeGroup, scoreGroup, specificity } = await import('../guides/harvest/analyse');
 const harvest = await import('../guides/harvest/run');
 const queue = await import('../guides/queue');
 const store = await import('../guides/store');
@@ -118,6 +118,16 @@ describe('scoring', () => {
     expect(fit('pizza near me')).toBeLessThan(1);
     expect(scoreGroup({ top: 'wall ball pacing', impressions: 100, position: 7 })).toBe(100);
   });
+
+  it('values a specific question over a short phrase with the same numbers', () => {
+    expect(specificity('wall ball pacing')).toBe(1);
+    expect(specificity('free hyrox plan pdf 2027')).toBe(1);
+    expect(specificity('how should i pace wall balls')).toBe(1.25);
+    expect(specificity('how long should i rest between wall ball sets in hyrox doubles')).toBe(1.625);
+    const plain = scoreGroup({ top: 'sled push weight', impressions: 40, position: 12 });
+    const asked = scoreGroup({ top: 'how heavy is the sled push for women pro', impressions: 40, position: 12 });
+    expect(asked).toBeGreaterThan(plain);
+  });
 });
 
 describe('routing a search', () => {
@@ -144,6 +154,23 @@ describe('routing a search', () => {
 
   it('gives a queued topic the numbers for a search it covers', () => {
     expect(route([row('how to break up wall balls', '/', 40, 30)])).toMatchObject({ kind: 'covered', topicId: 't1' });
+  });
+
+  it('sends a search a hand-built page exists for to that page, wherever it ranks, never to a new article', () => {
+    // Below 20, it used to be a "new" article: how the two duplicate guides began.
+    const far = route([row('free 12 week hyrox training plan pdf', '/free-hyrox-plan', 60, 34)]);
+    expect([far.kind, far.page]).toEqual(['refresh', '/free-hyrox-plan']);
+    expect(far.why).toContain('rather than write a second answer');
+    expect(route([row('hyrox training plan pdf', '/', 60, 40)])).toMatchObject({ kind: 'refresh', page: '/free-hyrox-plan' });
+    expect(route([row('hyrox training plan', '/free-hyrox-plan', 60, 2)])).toMatchObject({ kind: 'owned', page: '/free-hyrox-plan' });
+  });
+
+  it('sends it to the page even when a duplicate article holds the search', () => {
+    const r = routeGroup(groupQueries([row('12 week hyrox training plan pdf', '/guides/12-week-hyrox-training-plan-pdf', 60, 8)])[0], {
+      guides: [{ slug: '12-week-hyrox-training-plan-pdf', title: '12-week HYROX training plan PDF', point: 'Two runs, two stations.', pillar: 'starting-out' }],
+      topics: [],
+    });
+    expect([r.kind, r.page, r.guideSlug]).toEqual(['refresh', '/free-hyrox-plan', undefined]);
   });
 
   it('asks to improve a specific page for a plain search, but wants an article for a question landing on the home page', () => {
@@ -235,6 +262,13 @@ describe('the weekly harvest, tick by tick', () => {
     const wallBalls = queued.find((x) => x.question === 'How should I break up 100 wall balls?')!;
     expect(wallBalls.search).toMatchObject({ impressions: 40, position: 25 });
     expect(queued.slice(1, 3).map((x) => x.question).sort()).toEqual(['How should I break up 100 wall balls?', 'What shoes for hyrox?'].sort());
+  });
+
+  it('never adds a topic for a search a hand-built page exists for', async () => {
+    await setUp();
+    await harness([...rows, row('hyrox training plan pdf', '/', 90, 41), row('free hyrox training plan', '/', 50, 38)]).tick();
+    const added = (await queue.listTopics()).filter((x) => x.source === 'search').map((x) => x.question);
+    expect(added).toEqual(['What shoes for hyrox?']);
   });
 
   it('never re-adds a topic Jon skipped', async () => {

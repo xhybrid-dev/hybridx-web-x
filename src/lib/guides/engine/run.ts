@@ -274,9 +274,14 @@ async function uniqueSlug(title: string): Promise<string> {
   return slug;
 }
 
-async function briefTopicFor(run: Pick<Run, 'topicId'>, guide: Guide): Promise<BriefTopic> {
+async function briefTopicFor(run: Pick<Run, 'topicId'>, guide: Guide): Promise<BriefTopic & Partial<Pick<Topic, 'search'>>> {
   const topic = run.topicId ? (await listTopics()).find((t) => t.id === run.topicId) : undefined;
   return topic ?? { question: guide.title, pillar: guide.pillar, proof: 'any' };
+}
+
+/** The searches a topic came from, as typed into Google: a title must not be one of them word for word. */
+export function searchedAs(topic: Pick<BriefTopic, 'question' | 'source'> & Partial<Pick<Topic, 'search'>>): string[] {
+  return [...(topic.source === 'search' ? [topic.question] : []), ...(topic.search?.queries ?? [])];
 }
 
 /* ── The stages ─────────────────────────────────────────────────────────── */
@@ -366,7 +371,7 @@ async function advance(run: Run, guide: Guide, t: Tick): Promise<void> {
     }
 
     if (run.stage === 'check') {
-      const checks = checkDraft(guide, t.published, { fromModel: true, inProgress: t.pipeline });
+      const checks = checkDraft(guide, t.published, { fromModel: true, inProgress: t.pipeline, searchedAs: searchedAs(topic) });
       if (checks.errors.length && run.checkFixes < 1 && spend(t)) {
         run.checkFixes++;
         await saveRun(run, t.now); // counted first: a cut-off fix is not retried every hour
@@ -456,7 +461,7 @@ async function advance(run: Run, guide: Guide, t: Tick): Promise<void> {
           } else {
             const before = guide.blocks;
             guide = await saveContent(guide, fixed, t.now);
-            run.checks = checkDraft(guide, t.published, { fromModel: true, inProgress: t.pipeline });
+            run.checks = checkDraft(guide, t.published, { fromModel: true, inProgress: t.pipeline, searchedAs: searchedAs(topic) });
             run.changedBlocks = [...new Set([...(run.changedBlocks ?? []), ...changedBlocks(before, guide.blocks)])].sort((a, b) => a - b);
             changed = true;
             t.log.push(`${run.slug}: the writer addressed ${problems.length} review note(s)`);

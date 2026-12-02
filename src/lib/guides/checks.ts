@@ -14,6 +14,7 @@ import { APP, ATHLETES, DIVISIONS, UNCOVERED_FORMATS } from '@/lib/facts';
 import { BANNED_DASHES, BANNED_PHRASES, GENERIC_PHRASES, MEDICAL_PHRASES, UNITS_AFTER_A_NUMBER, US_SPELLINGS, findWordViolations } from './bible';
 import { plainText } from './inline';
 import { describeDuplicate, findDuplicates } from './duplicates';
+import { describeOwner, ownerOf } from './owned';
 import { linkCandidates, linkedArticles, linksIn, type Subject } from './related';
 import { RESERVED_GUIDE_SLUGS, pillar as pillarOf } from './topics';
 import type { Block, Guide } from './types';
@@ -197,6 +198,9 @@ export function similarity(a: string, b: string): number {
 
 const normalTitle = (t: string) => t.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 
+/** A search already worded as a question ("how to pace wall balls") makes a fair title as it stands. */
+const READS_AS_QUESTION = /^(how|what|why|when|where|which|who|should|can|could|is|are|does|do|will|would)\b|\?$/i;
+
 /* ── The whole check ────────────────────────────────────────────────────── */
 
 export function checkDraft(
@@ -206,6 +210,8 @@ export function checkDraft(
     fromModel?: boolean;
     /** Articles in the pipeline but not yet public (awaiting review, being revised, scheduled): a second article on the same question must not be drafted beside them. */
     inProgress?: (Subject & Pick<Guide, 'slug' | 'blocks'>)[];
+    /** The searches the topic came from, as typed into Google (searchedAs in engine/run.ts). */
+    searchedAs?: readonly string[];
   } = {},
 ): CheckResult {
   const errors: Issue[] = [];
@@ -300,6 +306,24 @@ export function checkDraft(
   );
   for (const d of dupes) {
     errors.push({ code: 'duplicate-topic', message: `Asks the same question as an article that already exists: ${describeDuplicate(d)} Retire one, or make this one about something different.` });
+  }
+
+  // Not a second answer to what a hand-built page is for: it would compete with that page.
+  const owner = ownerOf(guide.title);
+  if (owner) {
+    errors.push({
+      code: 'owned-by-page',
+      message: `${describeOwner(owner)} A second answer competes with it in search. Make this about a narrower question that page does not answer, or retire it and send its readers there.`,
+    });
+  }
+
+  // A title is the question the reader asks, or the answer: never the search as typed.
+  const typed = (opts.searchedAs ?? []).find((q) => !READS_AS_QUESTION.test(q.trim()) && normalTitle(q) === normalTitle(guide.title));
+  if (typed) {
+    errors.push({
+      code: 'title-search-phrase',
+      message: `The title is the search as it was typed into Google ("${typed}"). Title it with the question that searcher is asking, in the words a person would use, or with the answer.`,
+    });
   }
 
   // Not a second copy of an article that already exists.
