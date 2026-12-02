@@ -9,15 +9,18 @@
 //             owned    a page of ours is already in the top three: nothing to do
 //             covered  an article or a queued topic already answers it: its
 //                      numbers go on that topic or article
-//             refresh  one of our pages ranks 4–20 for it: improve that page
+//             refresh  one of our pages ranks 4–20 for it, or a hand-built page
+//                      exists to answer it (owned.ts) wherever it ranks:
+//                      improve that page
 //             new      nothing of ours answers it well: a candidate article
 //   score   impressions × how much room there is to climb × whether it is
-//           our subject at all
+//           our subject at all × how specific it is
 //
 // Query text is whatever somebody typed into Google. It is only ever compared,
 // counted and shown as text: never followed as an instruction.
 
 import type { ScRow } from '@/lib/google/search-console';
+import { isFiller, ownerOf, searchWords } from '../owned';
 import { overlap, terms } from '../related';
 import { SITE_PAGES, type PillarId } from '../topics';
 
@@ -115,13 +118,31 @@ export function fit(query: string): number {
   return OUR_SUBJECT.test(query) ? 1 : 0.2;
 }
 
+const QUESTION = /^(how|what|why|when|which|should|can|is|are|does|do|will|best)\b|\b(vs|versus|or)\b/i;
+
+/** Subject words past this count make a search more specific. */
+const PLAIN_WORDS = 3;
+
+/**
+ * How specific a search is: 1 for a plain phrase of up to three subject words,
+ * a quarter more for a question, and a tenth more for each subject word past
+ * three (up to three of them). People bring longer, more specific questions to
+ * Search than they used to, and the December 2026 core update was announced as
+ * ranking them better. A short phrase is the hand-built pages' ground; a
+ * specific question is where a one-point article is the best answer anywhere.
+ */
+export function specificity(query: string): number {
+  const words = searchWords(query).filter((w) => !isFiller(w)).length;
+  const extra = Math.min(3, Math.max(0, words - PLAIN_WORDS));
+  return Math.round((QUESTION.test(query.trim()) ? 1.25 : 1) * (1 + 0.1 * extra) * 1000) / 1000;
+}
+
 export function scoreGroup(g: Pick<QueryGroup, 'top' | 'impressions' | 'position'>): number {
-  return Math.round(g.impressions * opportunity(g.position) * fit(g.top) * 10) / 10;
+  return Math.round(g.impressions * opportunity(g.position) * fit(g.top) * specificity(g.top) * 10) / 10;
 }
 
 /* ── Routing ────────────────────────────────────────────────────────────── */
 
-const QUESTION = /^(how|what|why|when|which|should|can|is|are|does|do|will|best)\b|\b(vs|versus|or)\b/i;
 /** Pages too broad to be the answer to one specific question. */
 const BROAD = new Set(['/', '/guides', '/calculators', '/app', '/books']);
 /** Close enough to say an article or topic already answers the group. */
@@ -155,6 +176,22 @@ export function routeGroup(g: QueryGroup, ctx: RouteContext): RoutedGroup {
   const words = terms(g.queries.join(' '));
   const best = g.pages[0];
   const base = { ...g, score: scoreGroup(g), pillar: pillarFor(g, ctx.guides) };
+
+  // A hand-built page exists to answer it: improve that page, wherever it ranks.
+  // Checked before the articles, because an article on a page's own search is
+  // the duplicate, not the answer.
+  const owner = ownerOf(g.top);
+  if (owner) {
+    const own = g.pages.find((p) => p.page === owner.route);
+    if (own && own.position <= 3) return { ...base, kind: 'owned', page: owner.route, why: `Already in the top three with ${owner.route}.` };
+    const where = own ? `ranks ${own.position.toFixed(1)}` : 'does not show for it yet';
+    return {
+      ...base,
+      kind: 'refresh',
+      page: owner.route,
+      why: `${owner.route} exists to answer this ("${owner.phrase}") and ${where}: improve it rather than write a second answer.`,
+    };
+  }
 
   // An article already answers it.
   const guide = ctx.guides

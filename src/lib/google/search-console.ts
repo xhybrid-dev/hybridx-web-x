@@ -114,22 +114,31 @@ async function call<T>(deps: SearchConsoleDeps, method: 'GET' | 'POST', path: st
 
 const sitePath = (site: string) => `/webmasters/v3/sites/${encodeURIComponent(site)}`;
 
-/** Every query × page row in the window, page by page. */
+export type ScDimension = 'query' | 'page';
+
+/**
+ * Every row in the window, page by page: query × page unless `dimensions` says
+ * otherwise. By page alone counts the searches Search Console keeps anonymous,
+ * which a query × page read leaves out, so it is the one to total a page with.
+ * A dimension not asked for is an empty string in the row.
+ */
 export async function searchAnalytics(
   deps: SearchConsoleDeps,
   site: string,
   window: { startDate: string; endDate: string },
+  dimensions: readonly ScDimension[] = ['query', 'page'],
 ): Promise<ScRow[]> {
   const rows: ScRow[] = [];
+  const at = (keys: string[], d: ScDimension) => (dimensions.includes(d) ? keys[dimensions.indexOf(d)] : '');
   for (let startRow = 0; startRow < MAX_ROWS; startRow += PAGE_ROWS) {
     const page = await call<{ rows?: { keys: string[]; clicks: number; impressions: number; ctr: number; position: number }[] }>(
       deps,
       'POST',
       `${sitePath(site)}/searchAnalytics/query`,
-      { ...window, dimensions: ['query', 'page'], type: 'web', rowLimit: PAGE_ROWS, startRow },
+      { ...window, dimensions, type: 'web', rowLimit: PAGE_ROWS, startRow },
     );
     for (const r of page.rows ?? []) {
-      rows.push({ query: r.keys[0], page: r.keys[1], clicks: r.clicks, impressions: r.impressions, ctr: r.ctr, position: r.position });
+      rows.push({ query: at(r.keys, 'query'), page: at(r.keys, 'page'), clicks: r.clicks, impressions: r.impressions, ctr: r.ctr, position: r.position });
     }
     if ((page.rows?.length ?? 0) < PAGE_ROWS) break;
   }

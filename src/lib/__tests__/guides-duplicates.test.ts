@@ -66,6 +66,24 @@ describe('checkDraft', () => {
     expect(codes(r)).toContain('duplicate-topic');
   });
 
+  it('stops a draft that answers what a hand-built page is for', () => {
+    for (const title of ['12-week HYROX training plan PDF', 'Your first HYROX training program']) {
+      const r = checkDraft({ ...sample, slug: 'x', title }, [], { fromModel: true });
+      expect(codes(r), title).toContain('owned-by-page');
+      expect(r.errors.find((e) => e.code === 'owned-by-page')?.message).toContain('/free-hyrox-plan');
+    }
+    expect(codes(checkDraft({ ...sample, title: 'I have 8 weeks until my HYROX: what do I cut?' }))).not.toContain('owned-by-page');
+  });
+
+  it('stops a title that is the search as typed, but not one already worded as a question', () => {
+    const typed = checkDraft({ ...sample, title: 'Predict marathon time hybrid' }, [], { fromModel: true, searchedAs: ['predict marathon time hybrid'] });
+    expect(codes(typed)).toContain('title-search-phrase');
+    const asked = checkDraft({ ...sample, title: 'How to pace wall balls' }, [], { fromModel: true, searchedAs: ['how to pace wall balls'] });
+    expect(codes(asked)).not.toContain('title-search-phrase');
+    const rewritten = checkDraft({ ...sample, title: 'How much slower is a marathon when you also lift?' }, [], { searchedAs: ['predict marathon time hybrid'] });
+    expect(codes(rewritten)).not.toContain('title-search-phrase');
+  });
+
   it('does not compare an article with itself', () => {
     const r = checkDraft({ ...sample, title: FIRST }, [{ ...sample, title: FIRST }], { fromModel: true });
     expect(codes(r)).not.toContain('duplicate-topic');

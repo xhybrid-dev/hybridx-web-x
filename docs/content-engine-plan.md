@@ -1,7 +1,7 @@
 # The content engine: the plan we're working to
 
 **Status:** plan only. Nothing here has been built.
-**Last revised:** 11 November 2026 (step 11 built).
+**Last revised:** 2 December 2026 (section 13: the December 2026 core update).
 **Built from:**
 - a review of "HybridX mega strategy" (.docx), called *the proposal* below;
 - this repo at `4b70c7f`;
@@ -1349,3 +1349,52 @@ weekly summary email cover the questions the proposal wanted it for.
 - The repos: this repo at `4b70c7f`; `xhybrid-dev/hybridx-app` (`capacitor.config.ts`,
   `docs/MOBILE_RELEASE.md`, `src/hooks/use-native-app.ts`,
   `HYBRIDX_BRAND_BRIEFING.md`).
+
+---
+
+## 13. December 2026 core update
+
+**What Google said** (read 2 December 2026): the November 2026 core update ran
+10 to 24 November. The December one was announced on 24 November, before it
+started, the first core update Google has announced in advance. It is aimed at
+"understanding and ranking relevant content", longer and more complex
+questions, and results for people with personalisation on. From 17 December
+2026 the CMA's fair-ranking rules oblige Google to give UK site owners notice
+of significant ranking changes. Notices go on the Search Status Dashboard, the
+new Ranking Hub explains them, and Search Console has a Submit Feedback route
+for them.
+
+**What Sistrix measured for November (UK):** no sector shifted meaningful
+share. The one stand-out was YouTube (+6.5% visibility): reference and
+publisher sites lost ground to platforms and institutions.
+
+**What it meant here:**
+- **Two of the first six guides answered what a hand-built page is for.**
+  `12-week-hyrox-training-plan-pdf` and `your-first-hyrox-training-program`
+  restated `/free-hyrox-plan`, and each other, and sent readers there. The
+  harvest had made them: it compared a search with articles and queued topics,
+  never with the hand-built pages, so a page's own search, ranking below 20,
+  looked unanswered. Those two are Jon's to retire or narrow in admin.
+- **Now built:**
+  - **Owned searches.** Every hand-built page lists the searches it owns
+    (`owns` in `topics.ts`, matched by `owned.ts`). The harvest routes those to
+    "improve this page", wherever the page ranks. The queue refuses them, and
+    `checkDraft` stops a draft titled with one (`owned-by-page`).
+  - **Specific questions score higher** (`specificity` in `harvest/analyse.ts`).
+  - **A title is never the search as typed.** The writer is told so for search
+    topics, and `checkDraft` catches it (`title-search-phrase`).
+  - **`/admin/guides/updates`** compares the week before an update with the
+    first full week after it, by page and by search, using Google's
+    small-drop and large-drop examples. Add each update's dates to
+    `CORE_UPDATES` in `src/lib/google/core-updates.ts`.
+- **Not built, and Jon's decision:** video. YouTube was the one clear winner,
+  and the site has none.
+
+**Sources:**
+- [Google: core updates](https://developers.google.com/search/docs/ranking/core-updates)
+- [Google: stay informed on ranking updates](https://developers.google.com/search/docs/ranking/stay-informed)
+- [Google: submit feedback on ranking changes](https://developers.google.com/search/docs/ranking/submit-feedback)
+- [Google: AI features and your website](https://developers.google.com/search/docs/appearance/ai-features)
+- [Google blog, 1 December 2026](https://blog.google/products-and-platforms/products/search/discovery-updates-insights/)
+- [Sistrix: November 2026 core update](https://www.sistrix.com/blog/november-2026-core-update-radar-visibility-analysis/)
+- [Search Engine Journal: the December update announced](https://www.searchenginejournal.com/google-december-2026-core-update/598760/)

@@ -17,6 +17,9 @@ import { REVIEW_INTERVAL_DAYS, describeDue, reviewsDue } from '@/lib/guides/fres
 import { COACH_NOTE_NUDGE, hasCoachNote } from '@/lib/guides/email';
 import { HARVEST_EVERY_MS, getHarvest, getHarvestState, listMetrics } from '@/lib/guides/harvest/run';
 import { asQuestion } from '@/lib/guides/harvest/analyse';
+import { liveSearchConsole, searchConsoleSite } from '@/lib/google/search-console';
+import { CORE_UPDATES, compareUpdate, pickUpdate, updateState, type UpdateReport } from '@/lib/google/core-updates';
+import CoreUpdateReport from '@/components/admin/guides/CoreUpdateReport';
 import { appSourceRows, FLAG_WORDS, leadsByGuide, listClicks, performanceRows } from '@/lib/guides/performance';
 import { getAppSignupsBySrc } from '@/lib/marketing-bridge';
 import { guideSrc } from '@/lib/app-links';
@@ -72,7 +75,7 @@ export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: 'Guides', robots: { index: false, follow: false } };
 
 const BASE = '/admin/guides';
-const RESERVED = new Set(['new', 'settings', 'topics', 'search', 'performance', 'freshness']);
+const RESERVED = new Set(['new', 'settings', 'topics', 'search', 'performance', 'freshness', 'updates']);
 
 const STATUS_WORDS: Record<GuideStatus, string> = {
   drafting: 'Being drafted',
@@ -118,6 +121,7 @@ export default async function GuidesAdmin({
   else if (view.length === 1 && view[0] === 'search') body = <SearchView />;
   else if (view.length === 1 && view[0] === 'performance') body = <Performance />;
   else if (view.length === 1 && view[0] === 'freshness') body = <Freshness done={one(search.done)} error={one(search.error)} />;
+  else if (view.length === 1 && view[0] === 'updates') body = <UpdatesView id={one(search.update)} start={one(search.start)} end={one(search.end)} />;
   else if (view.length === 1 && !RESERVED.has(view[0])) body = await Review({ slug: view[0], search });
   else if (view.length === 2 && view[1] === 'edit') body = await Edit({ slug: view[0] });
   else notFound();
@@ -149,6 +153,9 @@ export default async function GuidesAdmin({
             </Link>
             <Link href={`${BASE}/freshness`} className="underline underline-offset-4">
               Freshness
+            </Link>
+            <Link href={`${BASE}/updates`} className="underline underline-offset-4">
+              Updates
             </Link>
             <Link href="/admin/site-health" className="underline underline-offset-4">
               Site health
@@ -1204,7 +1211,11 @@ async function SearchView() {
 
           <section className="space-y-2">
             <h3 className="font-headline font-bold">Pages to improve ({refresh.length})</h3>
-            <p className="text-sm text-muted-foreground">Ranking 4 to 20: close enough that a clearer answer can move them up. Highest score first.</p>
+            <p className="text-sm text-muted-foreground">
+              Ranking 4 to 20, close enough that a clearer answer can move them up, or a search a page exists to answer wherever it ranks: a second
+              answer in an article would only compete with it. Each page&rsquo;s searches are its <code>owns</code> list in{' '}
+              <code>src/lib/guides/topics.ts</code>. Highest score first.
+            </p>
             <ul className="divide-y rounded-lg border text-sm">
               {refresh.map((g) => (
                 <li key={g.key} className="space-y-1 px-4 py-3">
@@ -1512,6 +1523,103 @@ async function Performance() {
           </div>
         </section>
       )}
+    </div>
+  );
+}
+
+/* ── Core updates ────────────────────────────────────────────────────────── */
+
+async function UpdatesView({ id, start, end }: { id?: string; start?: string; end?: string }) {
+  const update = pickUpdate(id, start, end);
+  const state = updateState(update, new Date());
+  let report: UpdateReport | null = null;
+  let error: string | null = null;
+  if (state.kind === 'ready' && update.start && update.end) {
+    try {
+      report = await compareUpdate(liveSearchConsole, searchConsoleSite(), { ...update, start: update.start, end: update.end });
+    } catch (e) {
+      error = e instanceof Error ? e.message : String(e);
+    }
+  }
+  const link = 'underline underline-offset-4';
+
+  return (
+    <div className="space-y-8">
+      <div className="space-y-2">
+        <h2 className="font-headline text-xl font-bold">Core updates</h2>
+        <p className="text-sm text-muted-foreground">
+          Whether a Google core update moved the site, Google&rsquo;s way: the week before it began against the first full week after it finished, read
+          from Search Console (Web results). Rank trackers cannot show this reliably any more: results are personalised, and Google has tested hiding them
+          from logged-out visitors.
+        </p>
+        <nav aria-label="Core updates" className="flex flex-wrap gap-3 text-sm">
+          {CORE_UPDATES.map((u) => (
+            <Link key={u.id} href={`${BASE}/updates?update=${u.id}`} className={link} aria-current={u.id === update.id ? 'page' : undefined}>
+              {u.id === update.id ? <strong>{u.name}</strong> : u.name}
+            </Link>
+          ))}
+        </nav>
+      </div>
+
+      <section className="space-y-2">
+        <h3 className="font-headline font-bold">{update.id === 'custom' ? `Your dates: ${update.name}` : update.name}</h3>
+        {update.start && (
+          <p className="text-sm">
+            Rolled out {update.start}
+            {update.end ? ` to ${update.end}` : ', still rolling out'}.
+          </p>
+        )}
+        {update.note && <p className="text-sm text-muted-foreground">{update.note}</p>}
+        {state.kind === 'announced' && (
+          <p className="text-sm">
+            Not started yet. When the{' '}
+            <a className={link} href="https://status.search.google.com/">
+              Search Status Dashboard
+            </a>{' '}
+            shows it starting and then finishing, add its dates to <code>CORE_UPDATES</code> in <code>src/lib/google/core-updates.ts</code>, or put them
+            in the form below. Change nothing on the site while it rolls out.
+          </p>
+        )}
+        {state.kind === 'rolling' && (
+          <p className="text-sm">Still rolling out. Compare once it has finished and a full week has passed. Change nothing on the site meanwhile.</p>
+        )}
+        {state.kind === 'settling' && (
+          <p className="text-sm">
+            The week after runs {state.after.startDate} to {state.after.endDate}, and Search Console&rsquo;s numbers settle about three days later: the
+            comparison is ready on <strong>{state.readyOn}</strong>.
+          </p>
+        )}
+        {error && (
+          <p role="alert" className="rounded-md border-2 border-foreground p-3 text-sm">
+            <strong>Search Console could not be read:</strong> {error}{' '}
+            <a className={link} href="/api/admin/search-console-check">
+              Check access
+            </a>
+          </p>
+        )}
+      </section>
+
+      {report && <CoreUpdateReport report={report} />}
+
+      <section className="space-y-2">
+        <h3 className="font-headline font-bold">Compare other dates</h3>
+        <p className="text-sm text-muted-foreground">
+          The update&rsquo;s first and last day from the Search Status Dashboard. Compares the week before the first with the week after the last.
+        </p>
+        <form method="get" action={`${BASE}/updates`} className="flex flex-wrap items-end gap-3">
+          <label className="space-y-1 text-sm">
+            <span className="block">First day</span>
+            <Input type="date" name="start" defaultValue={update.start} required />
+          </label>
+          <label className="space-y-1 text-sm">
+            <span className="block">Last day</span>
+            <Input type="date" name="end" defaultValue={update.end} required />
+          </label>
+          <Button type="submit" variant="outline">
+            Compare
+          </Button>
+        </form>
+      </section>
     </div>
   );
 }

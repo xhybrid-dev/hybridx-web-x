@@ -50,6 +50,8 @@ export interface BriefTopic {
   /** The tool a topic waited for. Once built, it is the topic's tool. */
   needs?: string;
   note?: string;
+  /** Where the topic came from: 'search' means the question is a search as typed into Google. */
+  source?: string;
 }
 
 /** The facts an article on this pillar may state, and nothing more. */
@@ -94,7 +96,7 @@ function linksFor(published: BriefArticle[]): string {
 }
 
 /** The article's fields and block types: what a draft returns, and what an edited article must still meet. */
-const FORMAT = `- title: the question, or a direct claim, at most 60 characters.
+const FORMAT = `- title: the reader's question in the words a person would use, or a direct claim that answers it, at most 60 characters. Never a bare search phrase.
 - description: one or two sentences for search results, at most 160 characters, giving the answer.
 - point: the article's insight, in one sentence: the non-obvious thing the athlete will act on (not shown to readers).
 - blocks: the article, in order. Each block has a "type" and only that type's fields:
@@ -138,6 +140,9 @@ function topicLines(topic: BriefTopic): string[] {
         : `a ${topic.proof}`;
   return [
     `QUESTION: ${topic.question}`,
+    topic.source === 'search'
+      ? 'The question is a search as people typed it into Google. Title the article with the question they are asking, in the words a person would use, or with the answer. Never the typed phrase.'
+      : '',
     `TOPIC: ${p.name}. Its main page is ${p.page}: link to it once.`,
     `PROOF ELEMENT: ${proof}.`,
     topic.note ? `NOTE FROM THE EDITOR: ${topic.note}` : '',

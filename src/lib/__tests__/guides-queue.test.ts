@@ -19,6 +19,14 @@ const questions = async () => (await queue.listTopics()).filter((t) => t.status 
 
 beforeEach(() => db.reset());
 
+describe('a question a hand-built page is for', () => {
+  it('is refused at the door, naming the page', async () => {
+    expect(await queue.duplicateOfQuestion('Free 12-week HYROX training plan PDF')).toContain('/free-hyrox-plan');
+    expect(await queue.duplicateOfQuestion('How do I improve my VO2max?')).toContain('/build-a-bigger-engine');
+    expect(await queue.duplicateOfQuestion('How heavy is the sled for Women Pro?')).toBeNull();
+  });
+});
+
 describe('the starting list', () => {
   it('has every proposal seed as a single question, each tool real or planned', () => {
     // The 32 the proposal started with, and any added since (candidates.ts says when).

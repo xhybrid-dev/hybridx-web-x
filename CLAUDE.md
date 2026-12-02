@@ -281,6 +281,17 @@ AI-drafted, reviewed and approved by Jon before publishing.
   Production only. It mirrors `scripts/seo-crawl.mjs`, which still gates a release from a developer's
   machine: change a rule in one, change the other. It needs a review address (`ADMIN_EMAILS` or the
   one saved in guide settings) to email anyone.
+- **A hand-built page's own searches are never an article** (`owns` in `topics.ts`, matched by
+  `src/lib/guides/owned.ts`; section 13 of the plan). The harvest sends them to "improve this page"
+  wherever it ranks, the queue refuses them, and `checkDraft` flags a draft titled with one
+  (`owned-by-page`). A search counts as the page's when it has all of an owned phrase's words and
+  nothing beyond filler ("free", "pdf", a year), so a narrower question stays open to an article.
+  Give a new hand-built page its `owns` list; a phrase may belong to one page only
+  (`guides-owned.test.ts`).
+- **Core updates are checked in `/admin/guides/updates`** (`src/lib/google/core-updates.ts`): the week
+  before an update against the first full week after it, from Search Console, ready ten days after
+  it ends. Add each update's dates to `CORE_UPDATES` from the Search Status Dashboard. Change nothing
+  on the site while one rolls out, and leave a page alone after a small drop (Google's advice).
 - **A candidate added to `candidates.ts` reaches the live queue** (`ensureQueueSeeded` tops up
   with any question the queue does not hold, at the back). A topic Jon skipped counts as held and
   never returns. Anything that needs facts the registry lacks (XENOM, products) is added by Jon
