@@ -187,6 +187,33 @@ describe('POST /api/talk', () => {
     expect(written).toHaveLength(0);
   });
 
+  it('quietly drops bot posts: stored nowhere, emailed to no one, answered like a success', async () => {
+    const page = { name: 'Sam', email: 'sam@example.com', goal: 'Something else', message: 'Does the plan work for a first Hyrox?', source: 'page' };
+    const bots = [
+      { ...page, name: 'CHLYwWJlRyaoXjluxv', message: 'uQeHAIJAVduDQsSbyAvY', email: 'a.le.xs.hawha.nd.y@gmail.com' },
+      { ...page, website: 'https://spam.example' },
+      { ...page, elapsedMs: 400 },
+      { ...page, message: 'uQeHAIJAVduDQsSbyAvY' },
+      { ...page, email: 'a.le.xs.hawha.nd.y@gmail.com', message: 'qwertyuiopasdf' },
+    ];
+    for (const bot of bots) {
+      const res = await talk(post('https://hybridx.club/api/talk', JSON.stringify(bot)));
+      expect(res.status).toBe(200);
+    }
+    expect(written).toHaveLength(0);
+    expect(sent).toHaveLength(0);
+  });
+
+  it('still delivers a real message from the contact page, with the trap fields present', async () => {
+    const page = { name: 'Sam McDonald', email: 'sam.m@gmail.com', goal: 'Something else', message: 'Does the plan work for a first Hyrox?', source: 'page', website: '', elapsedMs: 41_000 };
+    const res = await talk(post('https://hybridx.club/api/talk', JSON.stringify(page)));
+    expect(res.status).toBe(200);
+    expect(written).toHaveLength(1);
+    expect(Object.keys(written[0].doc)).not.toContain('website');
+    expect(Object.keys(written[0].doc)).not.toContain('elapsedMs');
+    expect(sent).toHaveLength(1);
+  });
+
   it('refuses posts from other sites', async () => {
     const res = await talk(post('https://hybridx.club/api/talk', JSON.stringify(message), { origin: 'https://evil.example' }));
     expect(res.status).toBe(403);
