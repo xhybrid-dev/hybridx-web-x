@@ -5,6 +5,7 @@ import Link from 'next/link';
 
 const SECTIONS = [
   { id: 'family', label: 'The family' },
+  { id: 'face', label: 'The face' },
   { id: 'glances', label: 'Glances' },
   { id: 'hardware', label: 'The watch' },
 ] as const;

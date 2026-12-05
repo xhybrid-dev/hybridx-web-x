@@ -1208,6 +1208,205 @@ export const STANDALONE_APPS: StandaloneApp[] = [
   },
 ];
 
+/*
+ * Hybrid Clock: the watch face (x-clock/ in the watch repo). Not one of the
+ * seven apps: a face has no buttons and records nothing. It reads what the X
+ * apps leave on the watch, so it sits beside X Streak as the place the family
+ * is read at a glance. Copy checked against x-clock/docs/store/LISTING.md and
+ * DESIGN.md, including that listing's "Not to claim": no battery figure, no
+ * UNA built-in apps, no Strava, no phone settings, nothing medical, and no
+ * more than a clean clock without the X apps.
+ */
+
+/** Who feeds a part of the face. `recorders` is the six activity apps together. */
+export type FaceSource = 'streak' | 'training' | 'run' | 'recorders';
+
+export interface FaceMoment {
+  id: string;
+  /** The headline as the face shows it (Anton, upper case); empty when silent. */
+  word: string;
+  /** The small line under it, as on the face. */
+  line: string;
+  /** The panel colour the face draws the word in (on black). */
+  colour: string;
+  file: string;
+  /** Short label for the picker and the image's alt text. */
+  label: string;
+  sources: FaceSource[];
+  why: string;
+}
+
+export interface FacePart {
+  id: 'rim' | 'x' | 'word' | 'form' | 'vo2';
+  title: string;
+  detail: string;
+  sources: FaceSource[];
+}
+
+export interface WatchFaceSpec {
+  slug: 'hybrid-clock';
+  name: string;
+  kind: string;
+  tagline: string;
+  summary: string;
+  icon: string;
+  moments: FaceMoment[];
+  parts: FacePart[];
+  facts: { title: string; detail: string }[];
+  howToChoose: string;
+}
+
+/** The face's own colours, as the panel shows them (x-clock/docs/DESIGN.md). */
+export const FACE_PANEL = {
+  black: '#000000',
+  white: '#FFFFFF',
+  silver: '#AAAAAA',
+  yellow: '#FFFF55',
+  red: '#FF5555',
+  orange: '#FF5500',
+  teal: '#00AAAA',
+} as const;
+
+function faceShot(name: string) {
+  return `/una/screens/clock/${name}.png`;
+}
+
+export const HYBRID_CLOCK: WatchFaceSpec = {
+  slug: 'hybrid-clock',
+  name: 'Hybrid Clock',
+  kind: 'Watch face',
+  tagline: 'Your week, round the time.',
+  summary:
+    'The watch face for the X family. Your training week is the rim, the blade X takes the colon’s place once a session counts, and one word says what matters today, from X Training’s plan, X Streak’s form and X Run’s VO2max estimate.',
+  icon: icon('clock'),
+  moments: [
+    {
+      id: 'plan',
+      word: 'TEMPO',
+      line: '20 min 4:16/km',
+      colour: FACE_PANEL.white,
+      file: faceShot('plan'),
+      label: 'A plan session due',
+      sources: ['training'],
+      why: 'X Training has a session due today, so the face names it and its pace. From 19:00 it says STILL ON. On a rest day: REST UP.',
+    },
+    {
+      id: 'done',
+      word: 'DONE',
+      line: '3 of 4 this week',
+      colour: FACE_PANEL.yellow,
+      file: faceShot('done'),
+      label: 'A session counted',
+      sources: ['recorders', 'streak'],
+      why: 'You saved a session in an X app and it counted, as X Streak counts one. The blade X takes the colon’s place for the rest of the day.',
+    },
+    {
+      id: 'week',
+      word: 'WEEK COMPLETE',
+      line: '5-week streak',
+      colour: FACE_PANEL.yellow,
+      file: faceShot('week-complete'),
+      label: 'Weekly target met',
+      sources: ['streak'],
+      why: 'Your X Streak target for the week is met. The line under it is your streak.',
+    },
+    {
+      id: 'engine',
+      word: 'ENGINE +1.0',
+      line: 'VO2max, from X Run',
+      colour: FACE_PANEL.red,
+      file: faceShot('engine'),
+      label: 'VO2max estimate rose',
+      sources: ['run'],
+      why: 'X Run’s VO2max estimate rose in the last 24 hours, from steady running in X Run, X Trail or X Training.',
+    },
+    {
+      id: 'recovery',
+      word: 'WORK IS DONE',
+      line: 'Focus on recovery',
+      colour: FACE_PANEL.orange,
+      file: faceShot('recovery'),
+      label: 'Form well below fitness',
+      sources: ['streak'],
+      why: 'Your form from X Streak’s training load is well below your fitness and no plan session is due. Time to let the work land.',
+    },
+    {
+      id: 'status',
+      word: '2 OF 4',
+      line: 'Form +4 steady',
+      colour: FACE_PANEL.white,
+      file: faceShot('status'),
+      label: 'Nothing due',
+      sources: ['streak'],
+      why: 'With nothing else to say, the face gives the week’s count from X Streak and where your form stands.',
+    },
+    {
+      id: 'night',
+      word: '',
+      line: '',
+      colour: FACE_PANEL.silver,
+      file: faceShot('night'),
+      label: 'Night',
+      sources: [],
+      why: 'From 22:00 to 06:00 every colour drops a level and the face says nothing. The time and the week stay.',
+    },
+  ],
+  parts: [
+    {
+      id: 'rim',
+      title: 'The rim is your week',
+      detail:
+        'Seven days from Monday at twelve o’clock, each none, low or high from that day’s training load, so a long gym session counts as well as a hard run. High is set by your X Streak fitness, so the bar rises as you get fitter. Today wears a white mark; the teal line inside is the watch’s own movement.',
+      sources: ['recorders', 'streak'],
+    },
+    {
+      id: 'x',
+      title: 'The X for a colon',
+      detail: 'Once a session has counted today, as X Streak counts one, the HybridX blade X replaces the colon.',
+      sources: ['streak'],
+    },
+    {
+      id: 'word',
+      title: 'One word for what matters',
+      detail:
+        'At most one headline, from the first rule that fires: the watch and you first, then today’s plan, then recovery, then what you have earned. A missed day never gets a word.',
+      sources: ['training', 'streak', 'run'],
+    },
+    {
+      id: 'form',
+      title: 'The form band',
+      detail: 'Four zones from X Streak’s fitness and fatigue, with a marker where your form stands today.',
+      sources: ['streak'],
+    },
+    {
+      id: 'vo2',
+      title: 'VO2max estimate',
+      detail: 'X Run’s VO2max estimate and the bars of its recent trend.',
+      sources: ['run'],
+    },
+  ],
+  facts: [
+    {
+      title: 'Lift to light',
+      detail: 'Raise your wrist and the screen lights for three seconds as the week draws itself in. Not from 22:00 to 06:00, nor on the charger.',
+    },
+    {
+      title: 'Quiet at night',
+      detail: 'From 22:00 every colour drops a level and the voice goes silent.',
+    },
+    {
+      title: 'Follows your watch',
+      detail: '12 or 24 hour time and the date order from your settings, and a word when it is charging or the battery is low.',
+    },
+    {
+      title: 'Nothing leaves your watch',
+      detail:
+        'It reads what the X apps saved on the watch, not UNA’s built-in apps. On its own it is a clean clock with the date and the battery.',
+    },
+  ],
+  howToChoose: 'Choose it in Settings, Watch Face.',
+};
+
 /** The eight numbers of one line in the shared folder, in order (nerdy page). */
 export const LINE_FIELDS = [
   { key: 'start', label: 'When it started', note: 'seconds, UTC' },

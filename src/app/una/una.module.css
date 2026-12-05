@@ -369,6 +369,225 @@
   color: var(--ink-muted);
 }
 
+/* ── Hybrid Clock: the face, in a night band of its own ───────────────── */
+.bandNight {
+  position: relative;
+  padding: clamp(40px, 8vw, 104px) 0;
+  background:
+    radial-gradient(ellipse 60% 45% at 28% 42%, rgba(250, 219, 92, 0.08), transparent 70%),
+    radial-gradient(ellipse 50% 40% at 85% 10%, rgba(46, 196, 196, 0.08), transparent 70%),
+    #0b0d0f;
+  color: #f4f6f7;
+  scroll-margin-top: 72px;
+  overflow: hidden;
+}
+
+.bandNight .eyebrow {
+  color: var(--yellow);
+}
+
+.bandNight .h2 {
+  color: #f4f6f7;
+}
+
+.bandNight .sectionLead {
+  color: #c2cbd0;
+}
+
+.faceHead {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 24px;
+  align-items: end;
+  margin-bottom: clamp(22px, 4vw, 40px);
+}
+
+.faceHead .sectionHead {
+  margin-bottom: 0;
+}
+
+.faceBadge {
+  width: 88px;
+  height: 88px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px rgba(244, 246, 247, 0.14), 0 18px 40px rgba(0, 0, 0, 0.5);
+}
+
+@media (max-width: 640px) {
+  .faceHead {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .faceBadge {
+    display: none;
+  }
+}
+
+.faceTitle {
+  display: block;
+  font-family: var(--font-una-display), Impact, sans-serif;
+  font-weight: 400;
+  font-size: clamp(2.6rem, 6.4vw, 4.6rem);
+  letter-spacing: 0.01em;
+  line-height: 0.98;
+  text-transform: uppercase;
+}
+
+.faceTitleX {
+  color: var(--yellow);
+}
+
+.faceTagline {
+  display: block;
+  margin-top: 8px;
+  font-family: var(--font-una-text), sans-serif;
+  font-size: clamp(1.35rem, 2.6vw, 1.9rem);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+/* Three steps from a saved session to the face. */
+.flow {
+  list-style: none;
+  margin: 0 0 clamp(28px, 5vw, 56px);
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  counter-reset: flow;
+}
+
+.flow li {
+  position: relative;
+  padding: 18px 18px 18px 18px;
+  border-radius: 18px;
+  background: rgba(244, 246, 247, 0.04);
+  border: 1px solid rgba(244, 246, 247, 0.1);
+  display: grid;
+  gap: 6px;
+  align-content: start;
+}
+
+.flow li:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  right: -11px;
+  width: 10px;
+  height: 10px;
+  border-top: 2px solid var(--yellow);
+  border-right: 2px solid var(--yellow);
+  transform: translateY(-50%) rotate(45deg);
+  z-index: 1;
+}
+
+.flowStep {
+  font-family: var(--font-una-mono), monospace;
+  font-size: 11.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--yellow);
+}
+
+.flowTitle {
+  font-family: var(--font-una-text), sans-serif;
+  font-size: 1.12rem;
+  font-weight: 700;
+  color: #f4f6f7;
+}
+
+.flowText {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.5;
+  color: #c2cbd0;
+}
+
+.flowHub {
+  border-color: rgba(46, 196, 196, 0.45) !important;
+  background: rgba(46, 196, 196, 0.07) !important;
+}
+
+.flowFace {
+  border-color: rgba(250, 219, 92, 0.45) !important;
+  background: rgba(250, 219, 92, 0.06) !important;
+}
+
+@media (max-width: 760px) {
+  .flow {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+  .flow li:not(:last-child)::after {
+    top: auto;
+    bottom: -13px;
+    right: 50%;
+    transform: translateX(50%) rotate(135deg);
+  }
+}
+
+.faceFacts {
+  list-style: none;
+  margin: clamp(28px, 5vw, 48px) 0 0;
+  padding: clamp(20px, 3vw, 28px) 0 0;
+  border-top: 1px solid rgba(244, 246, 247, 0.12);
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 20px;
+}
+
+@media (max-width: 900px) {
+  .faceFacts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 520px) {
+  .faceFacts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.faceFacts li {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  font-size: 14.5px;
+  line-height: 1.5;
+  color: #c2cbd0;
+}
+
+.faceFacts strong {
+  font-family: var(--font-una-text), sans-serif;
+  font-size: 1rem;
+  color: #f4f6f7;
+}
+
+.faceCta {
+  margin-top: clamp(24px, 4vw, 36px);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+}
+
+.faceChoose {
+  font-family: var(--font-una-mono), monospace;
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  color: #f4f6f7;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1px dashed rgba(250, 219, 92, 0.5);
+}
+
+.bandNight .textLink {
+  color: var(--yellow) !important;
+}
+
+.bandNight :focus-visible {
+  outline-color: var(--yellow);
+}
+
 /* ── The watch: compact spec strip under the Glances ──────────────────── */
 .hardwareBlock {
   margin-top: clamp(28px, 4vw, 44px);
