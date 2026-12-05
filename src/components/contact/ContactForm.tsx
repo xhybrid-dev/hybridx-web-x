@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { CheckCircle2, Loader2, Send } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -51,6 +51,8 @@ export default function ContactForm() {
   const [error, setError] = useState('');
   const [topic, setTopic] = useState<string>(CONTACT_TOPICS[0]);
   const [message, setMessage] = useState('');
+  // When the form appeared: a script fills it in well under a second.
+  const openedAt = useRef(Date.now());
 
   // A link from a guide or the About page opens the form on "a correction", with the page named.
   useEffect(() => {
@@ -75,6 +77,8 @@ export default function ContactForm() {
           goal: String(data.get('topic') ?? ''),
           message: String(data.get('message') ?? ''),
           source: 'page',
+          website: String(data.get('website') ?? ''),
+          elapsedMs: Date.now() - openedAt.current,
         }),
       });
       if (response.ok) {
@@ -104,6 +108,11 @@ export default function ContactForm() {
 
   return (
     <form onSubmit={onSubmit} className="space-y-5" noValidate={false}>
+      {/* Bot trap: hidden from people and assistive tech, filled in by scripts. */}
+      <div aria-hidden="true" className="absolute -left-[9999px] h-0 w-0 overflow-hidden">
+        <label htmlFor="contact-website">Leave this field empty</label>
+        <input id="contact-website" name="website" type="text" tabIndex={-1} autoComplete="off" defaultValue="" />
+      </div>
       <div>
         <Label htmlFor="contact-name" className="mb-2 block font-semibold">
           Your name

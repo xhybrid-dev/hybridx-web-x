@@ -18,6 +18,7 @@ import { EMAIL_REPLY_TO, sendEmail } from '@/lib/email/service';
 import { COLLECTIONS, LEAD_RETENTION_MS } from '@/lib/plan-finder/config';
 import { funnel } from '@/lib/plan-finder/content';
 import { DEFAULT_SCHEMA } from '@/lib/plan-finder/collect-core';
+import { contactSpamReason } from '@/lib/contact-spam';
 
 export const dynamic = 'force-dynamic';
 
@@ -48,6 +49,9 @@ const Talk = z.object({
     })
     .nullish(),
   source: z.enum(['entry', 'page']).default('page'),
+  // Bot traps, see contact-spam.ts. Never stored.
+  website: z.string().max(500).nullish(),
+  elapsedMs: z.number().finite().nullish(),
 });
 
 const json = (status: number, body: object) =>
@@ -76,6 +80,15 @@ export async function POST(request: Request) {
     return json(400, { ok: false, fields: [...new Set(parsed.error.issues.map((i) => String(i.path[0])))] });
   }
   const t = parsed.data;
+
+  // Bots get the same answer a person does, so they have nothing to adapt to.
+  // Nothing is stored or emailed; only the reason is logged, never the content.
+  const spam = contactSpamReason({ name: t.name, email: t.email, message: t.message, website: t.website, elapsedMs: t.elapsedMs });
+  if (spam) {
+    console.warn('[talk] dropped a message as spam:', spam);
+    return json(200, { ok: true });
+  }
+
   const now = Date.now();
 
   let id: string;
