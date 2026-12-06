@@ -26,7 +26,7 @@ export const PAGE_INFO: Record<string, { title: string; about: string }> = {
   '/guides': { title: 'Guides', about: 'Short answers to single HYROX and hybrid training questions, each reviewed by HybridX trainer Jon Lee' },
   '/guides/how-we-write': { title: 'How Our Guides Are Written', about: 'How articles are drafted, checked and approved' },
   '/app': { title: 'The HybridX App', about: `Web coaching app: daily workouts, programme library, logging, Edge Coach; ${appPrice()}` },
-  '/una': { title: 'The X Family for UNA Watch', about: 'Seven connected HybridX apps for UNA Watch' },
+  '/una': { title: 'The X Family for UNA Watch', about: 'Seven connected HybridX apps for UNA Watch, and the Hybrid Clock watch face' },
   '/training': { title: 'X Training for UNA Watch', about: '10K, Half Marathon and 8-week VO2max plans on UNA Watch' },
   '/race': { title: 'HybridX Race for UNA Watch', about: 'HYROX-format race and sim timer' },
   '/streak': { title: 'HybridX Streak for UNA Watch', about: 'Weekly training streak and Training Load dashboard' },
@@ -135,7 +135,9 @@ ${ATHLETES.wording}.
 - Seven linked HybridX apps for UNA Watch, the modular GPS sports watch: X Training (adaptive
   10K, Half Marathon and 8-week VO2max plans), HybridX Race (HYROX-format race and sim timer),
   X Run, X Trail (GPX breadcrumb navigation), X Ride, X Workout and X Streak (the weekly streak
-  and Banister fitness, fatigue and form dashboard). X Weigh-in and Trail Quest are separate
+  and Banister fitness, fatigue and form dashboard). Hybrid Clock is the family's watch face: the
+  training week round the rim, today's X Training session, form from X Streak and the VO2max
+  estimate from X Run. X Weigh-in and Trail Quest are separate
   companion apps. Each activity app writes one line of numbers to a shared folder on the watch
   when a session is saved and X Streak reads them all; no account or server is involved.
 - Methods: ACSM running equation and heart-rate reserve for the VO2max estimate, Tanaka et al.

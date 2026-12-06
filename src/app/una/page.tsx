@@ -2,15 +2,17 @@ import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
 import { HYBRIDX_APP_URL, HYBRIDX_URL, UNA_URL } from '@/components/una-app/Chrome';
-import { grotesk, inter, mono } from '@/components/una/fonts';
+import { anton, grotesk, inter, mono } from '@/components/una/fonts';
 import HeroWatchTrio from '@/components/una/HeroWatchTrio';
 import FamilyExplorer from '@/components/una/FamilyExplorer';
 import EcosystemReel from '@/components/una/EcosystemReel';
 import GlancesShowcase from '@/components/una/GlancesShowcase';
+import HybridClockStage from '@/components/una/HybridClockStage';
 import SectionNav from '@/components/una/SectionNav';
 import {
   APPS,
   FREE_ON_WATCH_LINE,
+  HYBRID_CLOCK,
   INDEPENDENCE_NOTICE,
   TRAINING_MEDICAL_NOTICE,
   VO2_ESTIMATE_NOTICE,
@@ -26,8 +28,10 @@ import JsonLd from '@/components/JsonLd';
  * Layout: the family has grown, so the page stays short by interaction rather
  * than by cutting content. Three bands: hero, one explorer for all seven apps
  * (diagram as selector, one panel, swipe rows on phones) with the 20-second
- * ecosystem reel beside its heading, then Glances and the watch. Old #ecosystem / #apps / #x-training / #<slug> links still work
- * (see family-hash.ts).
+ * ecosystem reel beside its heading, then Hybrid Clock (the watch face, which
+ * reads what the apps and X Streak leave on the watch: a night band of its
+ * own, #face), then Glances and the watch. Old #ecosystem / #apps /
+ * #x-training / #<slug> links still work (see family-hash.ts).
  *
  * Honesty & trademark guardrails:
  *   - Every feature claim is verified against xhybrid-dev/una-hyrox source &
@@ -40,8 +44,8 @@ import JsonLd from '@/components/JsonLd';
  */
 
 const URL_CANONICAL = `${HYBRIDX_URL}/una`;
-const TITLE = 'The X family — seven connected apps for UNA Watch by HybridX';
-const DESCRIPTION = 'The X family: seven connected HybridX apps for UNA Watch, from X Training plans to Race, Run, Trail, Ride, Workout and Streak, all feeding one dashboard.';
+const TITLE = 'The X family — seven connected apps and a watch face for UNA Watch by HybridX';
+const DESCRIPTION = 'The X family for UNA Watch: X Training, Race, Run, Trail, Ride, Workout and Streak feed one dashboard, and the Hybrid Clock face shows your week round the time.';
 
 export const metadata: Metadata = {
   title: { absolute: TITLE },
@@ -57,6 +61,8 @@ export const metadata: Metadata = {
     'x workout una watch',
     'x trail una watch',
     'x streak una watch',
+    'una watch face',
+    'hybrid clock watch face',
     'hybridx race',
     'una watch vo2max',
     'una watch training load',
@@ -64,7 +70,7 @@ export const metadata: Metadata = {
   ],
   alternates: { canonical: URL_CANONICAL },
   openGraph: {
-    title: 'The X family — seven connected apps for UNA Watch',
+    title: 'The X family — seven connected apps and a watch face for UNA Watch',
     description: DESCRIPTION,
     type: 'website',
     url: URL_CANONICAL,
@@ -73,7 +79,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'The X family — seven connected apps for UNA Watch',
+    title: 'The X family — seven connected apps and a watch face for UNA Watch',
     description: DESCRIPTION,
   },
 };
@@ -84,7 +90,10 @@ const listSchema = {
   name: 'The X family of apps for UNA Watch',
   description: DESCRIPTION,
   url: URL_CANONICAL,
-  itemListElement: APPS.map((a, i) => ({
+  itemListElement: [
+    ...APPS.map((a) => ({ name: a.name, description: a.summary, anchor: a.slug })),
+    { name: HYBRID_CLOCK.name, description: HYBRID_CLOCK.summary, anchor: 'face' },
+  ].map((a, i) => ({
     '@type': 'ListItem',
     position: i + 1,
     item: {
@@ -92,8 +101,8 @@ const listSchema = {
       name: a.name,
       applicationCategory: 'SportsApplication',
       operatingSystem: 'UNA Watch',
-      description: a.summary,
-      url: `${URL_CANONICAL}#${a.slug}`,
+      description: a.description,
+      url: `${URL_CANONICAL}#${a.anchor}`,
       publisher: { '@type': 'Organization', name: 'HybridX', url: HYBRIDX_URL },
     },
   })),
@@ -101,7 +110,7 @@ const listSchema = {
 
 export default function UnaFamilyPage() {
   return (
-    <div id="top" className={`${styles.page} ${grotesk.variable} ${inter.variable} ${mono.variable}`}>
+    <div id="top" className={`${styles.page} ${anton.variable} ${grotesk.variable} ${inter.variable} ${mono.variable}`}>
       <JsonLd data={listSchema} />
 
       <header className={styles.header}>
@@ -137,15 +146,16 @@ export default function UnaFamilyPage() {
                 <strong>HybridX Race</strong>, <strong>X Run</strong>, <strong>X Trail</strong>,{' '}
                 <strong>X Ride</strong>, <strong>X Workout</strong> and <strong>X Streak</strong>. Train in
                 the app built for today’s session; every workout flows into one honest dashboard of your
-                weekly habit, training load and form.
+                weekly habit, training load and form, and now onto your watch face with{' '}
+                <strong>Hybrid Clock</strong>.
               </p>
 
               <div className={styles.ctaRow}>
                 <a href="#family" className={styles.btnPrimary}>
                   Explore the apps <span aria-hidden="true">↓</span>
                 </a>
-                <a href="#x-training" className={styles.btnSecondary}>
-                  New: X Training
+                <a href="#face" className={styles.btnSecondary}>
+                  New: Hybrid Clock
                 </a>
                 <Link href="/una/nerdy-bits" className={styles.textLink}>
                   The sports science <span aria-hidden="true">→</span>
@@ -193,6 +203,83 @@ export default function UnaFamilyPage() {
               <EcosystemReel />
             </div>
             <FamilyExplorer />
+          </div>
+        </section>
+
+        {/* Hybrid Clock: the face that reads the whole family, beside X Streak */}
+        <section id="face" className={styles.bandNight} aria-labelledby="face-heading">
+          <span id="hybrid-clock" aria-hidden="true" />
+          <div className={styles.container}>
+            <div className={styles.faceHead}>
+              <div className={styles.sectionHead}>
+                <div className={styles.eyebrow}>// NEW · THE WATCH FACE</div>
+                <h2 id="face-heading" className={styles.h2}>
+                  <span className={styles.faceTitle}>
+                    Hybrid Clock<span className={styles.faceTitleX} aria-hidden="true">.</span>
+                  </span>
+                  <span className={styles.faceTagline}>{HYBRID_CLOCK.tagline}</span>
+                </h2>
+                <p className={styles.sectionLead}>
+                  X Streak adds your training up; Hybrid Clock puts it where you already look, round the time.
+                  The week is the rim, the blade X arrives once a session counts, and one word says what
+                  matters now: today’s X Training session, your form, a new VO2max estimate, or nothing at all.
+                </p>
+              </div>
+              <Image
+                src={HYBRID_CLOCK.icon}
+                alt=""
+                width={88}
+                height={88}
+                unoptimized
+                loading="lazy"
+                className={styles.faceBadge}
+              />
+            </div>
+
+            <ol className={styles.flow} aria-label="From a saved session to your watch face">
+              <li>
+                <span className={styles.flowStep}>01 · Train</span>
+                <span className={styles.flowTitle}>Any X app records it</span>
+                <p className={styles.flowText}>
+                  Save a session in X Training, HybridX Race, X Run, X Trail, X Ride or X Workout. Each leaves
+                  its summary on the watch.
+                </p>
+              </li>
+              <li className={styles.flowHub}>
+                <span className={styles.flowStep}>02 · Add it up</span>
+                <span className={styles.flowTitle}>X Streak makes it a week</span>
+                <p className={styles.flowText}>
+                  Your count towards the weekly target, your streak, and fitness, fatigue and form from every
+                  app’s training load.
+                </p>
+              </li>
+              <li className={styles.flowFace}>
+                <span className={styles.flowStep}>03 · Read it</span>
+                <span className={styles.flowTitle}>Hybrid Clock shows it</span>
+                <p className={styles.flowText}>
+                  With today’s plan from X Training and your VO2max estimate from X Run, round the time,
+                  without opening a thing.
+                </p>
+              </li>
+            </ol>
+
+            <HybridClockStage />
+
+            <ul className={styles.faceFacts}>
+              {HYBRID_CLOCK.facts.map((f) => (
+                <li key={f.title}>
+                  <strong>{f.title}</strong>
+                  <span>{f.detail}</span>
+                </li>
+              ))}
+            </ul>
+
+            <div className={styles.faceCta}>
+              <span className={styles.faceChoose}>{HYBRID_CLOCK.howToChoose}</span>
+              <a href="#family" className={styles.textLink}>
+                Meet the apps that feed it <span aria-hidden="true">↑</span>
+              </a>
+            </div>
           </div>
         </section>
 

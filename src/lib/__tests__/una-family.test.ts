@@ -5,8 +5,10 @@ import {
   APPS,
   APP_BY_SLUG,
   ATHLETE_WEEKS,
+  FACE_PANEL,
   FAMILY,
   GLANCES,
+  HYBRID_CLOCK,
   INDEPENDENCE_NOTICE,
   LINE_FIELDS,
   RECORDERS,
@@ -434,5 +436,56 @@ describe('Trademark, honesty & version-number guardrails', () => {
     expect(VO2_ESTIMATE_NOTICE).toMatch(/estimate/i);
     expect(INDEPENDENCE_NOTICE).toMatch(/for UNA Watch/i);
     expect(INDEPENDENCE_NOTICE).toMatch(/not made, endorsed or sponsored/i);
+  });
+});
+
+describe('Hybrid Clock, the watch face', () => {
+  const SOURCES = new Set(['streak', 'training', 'run', 'recorders']);
+
+  it('ships every moment as a real 480x480 face render and its icon at 256x256', () => {
+    expect(HYBRID_CLOCK.moments.length).toBe(7);
+    for (const m of HYBRID_CLOCK.moments) {
+      expect(m.file).toMatch(/^\/una\/screens\/clock\/[a-z-]+\.png$/);
+      expect(readPngDimensions(m.file)).toEqual({ width: 480, height: 480 });
+    }
+    expect(readPngDimensions(HYBRID_CLOCK.icon)).toEqual({ width: 256, height: 256 });
+    expect(new Set(HYBRID_CLOCK.moments.map((m) => m.id)).size).toBe(HYBRID_CLOCK.moments.length);
+  });
+
+  it('names a real source for every moment and part, and only the night says nothing', () => {
+    for (const m of HYBRID_CLOCK.moments) {
+      for (const s of m.sources) expect(SOURCES.has(s)).toBe(true);
+      expect(m.word === '').toBe(m.sources.length === 0);
+    }
+    for (const p of HYBRID_CLOCK.parts) {
+      expect(p.sources.length).toBeGreaterThan(0);
+      for (const s of p.sources) expect(SOURCES.has(s)).toBe(true);
+    }
+    expect(HYBRID_CLOCK.moments.find((m) => m.id === 'night')?.word).toBe('');
+  });
+
+  it('draws every headline in a panel colour that reads on the dark band', () => {
+    for (const m of HYBRID_CLOCK.moments) {
+      expect(Object.values(FACE_PANEL)).toContain(m.colour);
+      expect(contrastRatio(m.colour, '#111518')).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it('keeps to the store listing: no battery figure, no Strava, no built-in apps counted, nothing medical', () => {
+    const strings = collectStrings(HYBRID_CLOCK);
+    expect(strings.filter((s) => /battery life|all[- ]day battery|\bdays? of battery/i.test(s))).toEqual([]);
+    expect(strings.filter((s) => /strava/i.test(s))).toEqual([]);
+    expect(strings.filter((s) => /body battery|sleep|stress|illness/i.test(s))).toEqual([]);
+    expect(strings.filter((s) => /\bv\d+\.\d+/i.test(s))).toEqual([]);
+    expect(strings.some((s) => /not UNA’s built-in apps/.test(s))).toBe(true);
+    expect(strings.filter((s) => /VO2max/.test(s) && !/estimate|X Run/.test(s))).toEqual([]);
+  });
+
+  it('is reachable at /una#face and #hybrid-clock, and in the header', () => {
+    const page = readFileSync(path.resolve(__dirname, '../../app/una/page.tsx'), 'utf8');
+    expect(page).toContain('id="face"');
+    expect(page).toContain('id="hybrid-clock"');
+    const nav = readFileSync(path.resolve(__dirname, '../../components/una/SectionNav.tsx'), 'utf8');
+    expect(nav).toContain("id: 'face'");
   });
 });

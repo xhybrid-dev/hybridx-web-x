@@ -45,7 +45,7 @@ export const PAGE_UPDATED: Readonly<Record<string, string>> = {
   '/athx-2027': '2026-11-30',
   '/weigh-in': '2026-11-25',
   '/trail-quest': '2026-11-25',
-  '/una': '2026-11-25',
+  '/una': '2026-12-05',
   '/una/nerdy-bits': '2026-11-25',
   '/race': '2026-11-25',
   '/streak': '2026-11-25',
