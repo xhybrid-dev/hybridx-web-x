@@ -1,0 +1,710 @@
+/*
+ * X Training's plans inside the /una explorer. Mobile first, checked at 375 px:
+ * the chart redraws at its real width (text stays 11 px), the whole-plan table
+ * swipes sideways, and nothing here is a long stack.
+ */
+
+.viewer {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.plan {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.plan[hidden] {
+  display: none !important;
+}
+
+/* ── Plan switch ──────────────────────────────────────────────────────── */
+.planTabs {
+  display: flex;
+  gap: 6px;
+  padding: 4px;
+  border-radius: 16px;
+  background: #f1f3f4;
+}
+
+.planTab {
+  appearance: none;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 52px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  padding: 6px 6px;
+  display: grid;
+  gap: 1px;
+  align-content: center;
+  font: inherit;
+  text-align: center;
+  color: #0e1316;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.planTab strong {
+  font-family: var(--font-una-text), sans-serif;
+  font-size: 14px;
+  line-height: 1.15;
+}
+
+.planTab span {
+  font-family: var(--font-una-mono), monospace;
+  font-size: 11px;
+  color: #47555d;
+}
+
+.planTab:hover {
+  background: #ffffff;
+}
+
+.planTab[data-selected='true'] {
+  background: #0b0d0f;
+  color: #fadb5c;
+  box-shadow: 0 4px 12px rgba(11, 13, 15, 0.18);
+}
+
+.planTab[data-selected='true'] span {
+  color: rgba(255, 255, 255, 0.82);
+}
+
+.planTab:focus-visible,
+.weekBtn:focus-visible,
+.stepper button:focus-visible {
+  outline: 3px solid #fadb5c;
+  outline-offset: 2px;
+}
+
+.headline {
+  margin: 4px 0 0;
+  font-family: var(--font-una-text), sans-serif;
+  font-size: 1.05rem;
+  line-height: 1.25;
+  color: #0e1316;
+}
+
+.summary {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #334149;
+}
+
+/* ── Chart ────────────────────────────────────────────────────────────── */
+.figure {
+  margin: 0;
+  background: #ffffff;
+  border: 1px solid rgba(14, 19, 22, 0.12);
+  border-radius: 18px;
+  padding: 14px 12px 12px;
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.legend {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #0e1316;
+}
+
+.legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.legend span {
+  font-weight: 400;
+  color: #47555d;
+}
+
+.lineKey {
+  width: 16px;
+  height: 3px;
+  border-radius: 999px;
+}
+
+.plot {
+  position: relative;
+  min-width: 0;
+}
+
+.plot svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  touch-action: pan-y;
+  cursor: pointer;
+}
+
+.bandLabel {
+  font-family: var(--font-una-mono), monospace;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  fill: #334149;
+}
+
+.grid {
+  stroke: #0e1316;
+  stroke-opacity: 0.1;
+  stroke-width: 1;
+}
+
+.base {
+  stroke: #0e1316;
+  stroke-opacity: 0.35;
+  stroke-width: 1;
+}
+
+.tick {
+  font-family: var(--font-una-mono), monospace;
+  font-size: 11px;
+  fill: #47555d;
+}
+
+.endLabel {
+  font-family: var(--font-una-text), sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  fill: #0e1316;
+}
+
+.hoverCol {
+  fill: #0e1316;
+  fill-opacity: 0.05;
+}
+
+.selectedCol {
+  fill: none;
+  stroke: #0e1316;
+  stroke-width: 1.5;
+}
+
+.tip {
+  position: absolute;
+  top: 26px;
+  z-index: 2;
+  width: max-content;
+  max-width: 230px;
+  display: grid;
+  gap: 3px;
+  padding: 9px 11px;
+  border-radius: 12px;
+  background: #0b0d0f;
+  color: #ffffff;
+  font-size: 12.5px;
+  line-height: 1.35;
+  pointer-events: none;
+  box-shadow: 0 8px 22px rgba(11, 13, 15, 0.25);
+}
+
+.tip[data-side='right'] {
+  transform: translateX(14px);
+}
+
+.tip[data-side='left'] {
+  transform: translateX(calc(-100% - 14px));
+}
+
+.tip b {
+  font-family: var(--font-una-text), sans-serif;
+  font-size: 13px;
+  color: #fadb5c;
+}
+
+.tip span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.tip i {
+  flex: 0 0 auto;
+  width: 12px;
+  height: 3px;
+  border-radius: 999px;
+}
+
+.tip strong {
+  color: #ffffff;
+}
+
+.tip .tipMeta {
+  color: rgba(255, 255, 255, 0.7);
+  font-size: 12px;
+}
+
+/* Week buttons sit under the plot's columns and double as its x-axis. */
+.weekRow {
+  position: relative;
+  display: grid;
+  gap: 2px;
+}
+
+.weekAxis {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  font-family: var(--font-una-mono), monospace;
+  font-size: 10.5px;
+  color: #47555d;
+}
+
+.weekBtn {
+  appearance: none;
+  min-width: 0;
+  min-height: 40px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  padding: 0;
+  font-family: var(--font-una-mono), monospace;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #334149;
+  cursor: pointer;
+}
+
+.weekBtn:hover {
+  background: #f1f3f4;
+}
+
+.weekBtn[data-selected='true'] {
+  background: #0b0d0f;
+  color: #fadb5c;
+}
+
+.phaseKey {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  font-size: 12px;
+  color: #334149;
+}
+
+.phaseKey li {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.phaseKey i {
+  width: 12px;
+  height: 12px;
+  border-radius: 4px;
+  border: 1px solid rgba(14, 19, 22, 0.14);
+}
+
+.caption {
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: #47555d;
+}
+
+/* ── The chosen week ──────────────────────────────────────────────────── */
+.week {
+  border-radius: 18px;
+  background: var(--tint, #ecf5f6);
+  padding: 14px 12px 12px;
+  display: grid;
+  gap: 10px;
+}
+
+.weekHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.weekTitle {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  font-family: var(--font-una-text), sans-serif;
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: #0e1316;
+}
+
+.weekTitle span {
+  font-size: 13px;
+  font-weight: 600;
+  color: #47555d;
+}
+
+.weekTitle em {
+  font-style: normal;
+  font-family: var(--font-una-mono), monospace;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #0e1316;
+  background: #ffffff;
+  border-radius: 999px;
+  padding: 3px 8px;
+}
+
+.weekTitle em[data-phase='race'],
+.weekTitle em[data-phase='peak'],
+.weekTitle em[data-phase='specific'] {
+  background: #fadb5c;
+}
+
+.weekStats {
+  margin: 3px 0 0;
+  font-size: 13px;
+  color: #334149;
+}
+
+.stepper {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.stepper button {
+  appearance: none;
+  width: 44px;
+  height: 44px;
+  border: 1.5px solid rgba(14, 19, 22, 0.16);
+  border-radius: 50%;
+  background: #ffffff;
+  font-size: 22px;
+  line-height: 1;
+  color: #0e1316;
+  cursor: pointer;
+}
+
+.stepper button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.sessions {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.session {
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr) auto;
+  gap: 2px 10px;
+  align-items: start;
+  padding: 10px 12px 10px 10px;
+  border-radius: 14px;
+  background: #ffffff;
+  border-left: 4px solid #c9d3d6;
+}
+
+.session[data-kind='quality'] {
+  border-left-color: #0b0d0f;
+}
+
+.session[data-kind='long'] {
+  border-left-color: #1b6b75;
+}
+
+.session[data-kind='test'],
+.session[data-kind='race'] {
+  border-left-color: #fadb5c;
+}
+
+.day {
+  padding-top: 2px;
+  font-family: var(--font-una-mono), monospace;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #47555d;
+}
+
+.what {
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.what p {
+  margin: 0;
+}
+
+.sessionTitle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  font-family: var(--font-una-text), sans-serif;
+  font-size: 14.5px;
+  font-weight: 700;
+  color: #0e1316;
+}
+
+.keyBadge {
+  font-family: var(--font-una-mono), monospace;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #fadb5c;
+  background: #0b0d0f;
+  border-radius: 999px;
+  padding: 2px 7px;
+}
+
+.sessionDetail {
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: #1f2a30;
+}
+
+.sessionWrap {
+  font-size: 12px;
+  color: #47555d;
+}
+
+.len {
+  padding-top: 1px;
+  font-family: var(--font-una-mono), monospace;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #0e1316;
+  white-space: nowrap;
+}
+
+.alt {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: #334149;
+}
+
+/* ── Whole plan table ─────────────────────────────────────────────────── */
+.whole {
+  border: 1px solid rgba(14, 19, 22, 0.1);
+  border-radius: 14px;
+  background: #ffffff;
+  padding: 0 12px;
+  min-width: 0;
+}
+
+.whole summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 700;
+  color: #0e1316;
+}
+
+/* Swipes sideways on phones; the week column stays put. */
+.tableWrap {
+  overflow-x: auto;
+  margin: 0 -12px;
+  padding: 0 12px 4px;
+  overscroll-behavior-x: contain;
+}
+
+.table {
+  width: 100%;
+  min-width: 720px;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 12.5px;
+  line-height: 1.35;
+  color: #1f2a30;
+}
+
+.table th,
+.table td {
+  padding: 8px 8px;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid rgba(14, 19, 22, 0.08);
+}
+
+.table thead th {
+  font-family: var(--font-una-mono), monospace;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #47555d;
+}
+
+.table tbody th {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: #ffffff;
+  font-family: var(--font-una-mono), monospace;
+  font-size: 13px;
+  color: #0e1316;
+  white-space: nowrap;
+}
+
+.table tbody th span {
+  display: block;
+  margin-top: 2px;
+  font-size: 9.5px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #47555d;
+}
+
+.table td strong {
+  display: block;
+  font-family: var(--font-una-text), sans-serif;
+  font-size: 12.5px;
+  color: #0e1316;
+}
+
+.table td span {
+  color: #47555d;
+}
+
+.table td[data-key='true'] {
+  background: #fffbea;
+}
+
+.table tr[data-phase='cutback'] td,
+.table tr[data-phase='taper'] td {
+  background-image: linear-gradient(#f8f9fa, #f8f9fa);
+}
+
+.table tr[data-phase='cutback'] td[data-key='true'],
+.table tr[data-phase='taper'] td[data-key='true'] {
+  background-image: none;
+}
+
+.table .num {
+  text-align: right;
+  font-family: var(--font-una-mono), monospace;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.tableNote {
+  margin: 8px 0 12px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #47555d;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ── Notes ────────────────────────────────────────────────────────────── */
+.setup {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #334149;
+}
+
+.longRun {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #0e1316;
+}
+
+.longRun span {
+  font-family: var(--font-una-mono), monospace;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #1b6b75;
+  margin-right: 6px;
+}
+
+.note {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #fff4e8;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: #3a2410;
+}
+
+.fine {
+  margin: 0;
+  font-size: 12.5px;
+  color: #47555d;
+}
+
+/* ── ≥ 560px ──────────────────────────────────────────────────────────── */
+@media (min-width: 560px) {
+  .figure {
+    padding: 16px 16px 14px;
+  }
+
+  .week {
+    padding: 16px;
+  }
+
+  .session {
+    grid-template-columns: 44px minmax(0, 1fr) auto;
+    padding: 12px 14px 12px 12px;
+  }
+}
+
+/* Very narrow phones: the length drops under the detail. */
+@media (max-width: 359px) {
+  .session {
+    grid-template-columns: 34px minmax(0, 1fr);
+  }
+
+  .len {
+    grid-column: 2;
+  }
+
+  .planTab strong {
+    font-size: 13px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .planTab {
+    transition: none;
+  }
+}
