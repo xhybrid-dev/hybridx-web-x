@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
-import { TRAINING_MEDICAL_NOTICE, TRAINING_PLANS, type TrainingPlanSpec } from '@/lib/una-family';
+import { TRAINING_PLANS } from '@/lib/una-family';
 import {
   PHASE_LABEL,
   PLAN_SCHEDULES,
@@ -16,12 +16,15 @@ import {
 import styles from './TrainingPlanViewer.module.css';
 
 /*
- * X Training's three plans, as the watch builds them, without the paces.
+ * X Training's three plans, as the watch builds them, without the paces. Lives
+ * on /training, under the three plan cards (moved off /una on 14 December 2026:
+ * too much for the explorer; its Plans tab links here).
  *
  * A plan switch; a load and intensity chart whose columns pick a week; that
- * week's four sessions; and the whole plan as a table (the chart's table view
- * too). All three plans stay in the DOM, `hidden` when not chosen, so every
- * week is readable to crawlers (CLAUDE.md, "The X family pages").
+ * week's four sessions beside it on wide screens; and the whole plan as a
+ * table (the chart's table view too). All three plans stay in the DOM,
+ * `hidden` when not chosen, so every week is readable to crawlers.
+ * `/training#weeks-<plan id>` opens on that plan.
  *
  * Colours: blue load and orange intensity pass the dataviz validator on white
  * (CVD ΔE 34, both ≥ 3:1). Phase bands are background, always named in the key.
@@ -79,13 +82,32 @@ function sessionLength(s: PlanSession): string {
 
 /* ── The whole viewer ───────────────────────────────────────────────────── */
 
-export default function TrainingPlanViewer() {
+const HASH = /^#weeks-(10k|half|vo2max)$/;
+
+/** `scrollTargetId`: what a `#weeks-<plan>` link scrolls to (the section heading). */
+export default function TrainingPlanViewer({ scrollTargetId }: { scrollTargetId?: string }) {
   const [planId, setPlanId] = useState<PlanId>('10k');
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const rootRef = useRef<HTMLDivElement | null>(null);
   const plans = TRAINING_PLANS;
 
+  // `#weeks-half` and the like: open on that plan, and bring it into view (the
+  // hidden panels cannot be the browser's own scroll target).
+  useEffect(() => {
+    const pick = () => {
+      const m = HASH.exec(window.location.hash);
+      if (!m) return;
+      setPlanId(m[1] as PlanId);
+      const target = (scrollTargetId && document.getElementById(scrollTargetId)) || rootRef.current;
+      target?.scrollIntoView({ block: 'start' });
+    };
+    pick();
+    window.addEventListener('hashchange', pick);
+    return () => window.removeEventListener('hashchange', pick);
+  }, [scrollTargetId]);
+
   return (
-    <div className={styles.viewer}>
+    <div ref={rootRef} className={styles.viewer}>
       <div className={styles.planTabs} role="tablist" aria-label="X Training plans">
         {plans.map((p, i) => {
           const sel = p.id === planId;
@@ -119,17 +141,21 @@ export default function TrainingPlanViewer() {
       </div>
 
       {plans.map((p) => (
-        <PlanView key={p.id} spec={p} plan={PLAN_SCHEDULES[p.id]} active={p.id === planId} />
+        <PlanView key={p.id} plan={PLAN_SCHEDULES[p.id]} active={p.id === planId} />
       ))}
 
-      <p className={styles.fine}>{TRAINING_MEDICAL_NOTICE}</p>
+      <p className={styles.setup}>
+        Shown at Intermediate (running about 20–40 km a week) on four days. Choose your own 3 to 6 days and the
+        watch places the sessions so two hard days never fall together; Beginner and Experienced scale the same
+        weeks down and up. Every pace comes from your 5K, so it lives on the watch, not here.
+      </p>
     </div>
   );
 }
 
 /* ── One plan ───────────────────────────────────────────────────────────── */
 
-function PlanView({ spec, plan, active }: { spec: TrainingPlanSpec; plan: PlanSchedule; active: boolean }) {
+function PlanView({ plan, active }: { plan: PlanSchedule; active: boolean }) {
   const [week, setWeek] = useState(0);
   const weeks = plan.weeks;
   const w = weeks[week];
@@ -142,24 +168,16 @@ function PlanView({ spec, plan, active }: { spec: TrainingPlanSpec; plan: PlanSc
       hidden={!active}
       className={styles.plan}
     >
-      <h4 className={styles.headline}>{spec.headline}</h4>
-      <p className={styles.summary}>{spec.summary}</p>
-
-      <LoadChart plan={plan} selected={week} onSelect={setWeek} />
-
-      <WeekCard plan={plan} week={w} onStep={(d) => setWeek((i) => Math.min(weeks.length - 1, Math.max(0, i + d)))} />
+      <div className={styles.split}>
+        <LoadChart plan={plan} selected={week} onSelect={setWeek} />
+        <WeekCard
+          plan={plan}
+          week={w}
+          onStep={(d) => setWeek((i) => Math.min(weeks.length - 1, Math.max(0, i + d)))}
+        />
+      </div>
 
       <WholePlan plan={plan} name={SHORT_NAME[plan.id]} />
-
-      <p className={styles.setup}>
-        Shown at Intermediate (running about 20–40 km a week) on four days. Choose your own 3 to 6 days and the
-        watch places the sessions so two hard days never fall together; Beginner and Experienced scale the same
-        weeks down and up. Every pace comes from your 5K, so it lives on the watch, not here.
-      </p>
-      <p className={styles.longRun}>
-        <span>Long run</span> {spec.longRunRange}
-      </p>
-      <p className={styles.note}>{spec.streakAndRunNote}</p>
     </section>
   );
 }
@@ -506,7 +524,7 @@ function WeekCard({ plan, week, onStep }: { plan: PlanSchedule; week: PlanWeek; 
       {alt && (
         <p className={styles.alt}>
           <strong>{alt.when},</strong> week 1 is instead:{' '}
-          {alt.week.sessions.map((s) => (s.kind === 'test' ? s.title : `${s.title} (${s.detail})`)).join(' · ')}.
+          {nb(alt.week.sessions.map((s) => (s.kind === 'test' ? s.title : `${s.title} (${s.detail})`)).join(' · '))}.
         </p>
       )}
     </div>

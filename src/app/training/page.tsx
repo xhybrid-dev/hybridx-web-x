@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { HYBRIDX_URL, UNA_URL } from '@/components/una-app/Chrome';
 import { grotesk, inter, mono } from '@/components/una/fonts';
 import PaceExplorer from '@/components/training/PaceExplorer';
+import TrainingPlanViewer from '@/components/una/TrainingPlanViewer';
 import {
   APP_BY_SLUG,
   INDEPENDENCE_NOTICE,
@@ -170,8 +171,23 @@ export default function TrainingPage() {
                     ))}
                   </ul>
                   <div className={styles.longRunPill}>{plan.longRunRange}</div>
+                  <a href={`#weeks-${plan.id}`} className={styles.planMore}>
+                    See every week ↓
+                  </a>
                 </article>
               ))}
+            </div>
+
+            <div id="weeks" className={styles.weeks}>
+              <div className={styles.weeksHead}>
+                <div className={styles.eyebrow}>// WEEK BY WEEK · EVERY SESSION, NO PACES</div>
+                <h3 className={styles.h3}>See every week before you start.</h3>
+                <p className={styles.lead}>
+                  Pick a plan to see how its load and intensity rise and fall, then tap a week for its four
+                  sessions.
+                </p>
+              </div>
+              <TrainingPlanViewer scrollTargetId="weeks" />
             </div>
           </div>
         </section>
