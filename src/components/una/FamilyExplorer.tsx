@@ -8,12 +8,14 @@ import {
   RECORDERS,
   STANDALONE_APPS,
   STREAK,
+  TRAINING_MEDICAL_NOTICE,
+  TRAINING_PLANS,
   WATCH_RENDERS,
   type AppSlug,
+  type TrainingPlanSpec,
   type UnaApp,
 } from '@/lib/una-family';
 import { FAMILY_SECTION_IDS, isFamilyHash, slugFromHash } from './family-hash';
-import TrainingPlanViewer from './TrainingPlanViewer';
 import styles from './FamilyExplorer.module.css';
 
 /*
@@ -440,9 +442,61 @@ function TogetherPane({ app, onSelect }: { app: UnaApp; onSelect: (slug: AppSlug
   );
 }
 
-/** X Training's three plans, week by week, with the load and intensity chart. */
 function PlansPane() {
-  return <TrainingPlanViewer />;
+  const [planId, setPlanId] = useState<TrainingPlanSpec['id']>('10k');
+  const plan = TRAINING_PLANS.find((p) => p.id === planId) ?? TRAINING_PLANS[0];
+  return (
+    <div className={styles.plans}>
+      <div className={styles.planPicker} role="group" aria-label="X Training built-in plans">
+        {TRAINING_PLANS.map((p) => (
+          <button
+            key={p.id}
+            type="button"
+            className={styles.planPill}
+            data-selected={p.id === planId}
+            aria-pressed={p.id === planId}
+            onClick={() => setPlanId(p.id)}
+          >
+            <strong>{p.name}</strong>
+            <span>{p.weeks}</span>
+          </button>
+        ))}
+      </div>
+
+      <h4 className={styles.planHeadline}>{plan.headline}</h4>
+      <p className={styles.planSummary}>{plan.summary}</p>
+      <p className={styles.longRun}>
+        <span>Long run</span> {plan.longRunRange}
+      </p>
+
+      <ol className={styles.cards} aria-label={`${plan.name} block structure`}>
+        {plan.phases.map((ph) => (
+          <li key={ph.name} className={styles.card}>
+            <h4>
+              {ph.name} <span className={styles.weeks}>{ph.weeks}</span>
+            </h4>
+            <p>{ph.focus}</p>
+          </li>
+        ))}
+      </ol>
+
+      <details className={styles.details}>
+        <summary>Sample sessions ({plan.keyWorkouts.length})</summary>
+        <ul>
+          {plan.keyWorkouts.map((w) => (
+            <li key={w}>{w}</li>
+          ))}
+        </ul>
+      </details>
+
+      <Link href={`/training#weeks-${plan.id}`} className={styles.planMore}>
+        Every week of this plan, with its load and intensity chart →
+      </Link>
+
+      <p className={styles.note}>{plan.streakAndRunNote}</p>
+      <p className={styles.fine}>{TRAINING_MEDICAL_NOTICE}</p>
+    </div>
+  );
 }
 
 function DashboardPane() {

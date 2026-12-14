@@ -741,6 +741,24 @@
   color: #334149;
 }
 
+.planMore {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 14px;
+  font-weight: 700;
+  color: #0e1316;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-decoration-color: #fadb5c;
+  text-underline-offset: 4px;
+}
+
+.planMore:hover {
+  text-decoration-color: #0e1316;
+}
+
 .note {
   margin: 0;
   padding: 10px 12px;

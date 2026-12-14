@@ -50,7 +50,7 @@ export const PAGE_UPDATED: Readonly<Record<string, string>> = {
   '/race': '2026-11-25',
   '/streak': '2026-11-25',
   '/trail': '2026-11-25',
-  '/training': '2026-11-25',
+  '/training': '2026-12-14',
   '/contact': '2026-11-25',
   '/shop-terms': '2026-11-25',
   '/terms': '2026-11-30',
