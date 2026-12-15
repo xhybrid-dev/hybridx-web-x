@@ -1,4 +1,4 @@
-import nodemailer from 'nodemailer';
+import nodemailer, { type Transporter } from 'nodemailer';
 import { Resend } from 'resend';
 import { getSuppressionState, getUnsubscribeLink } from '@/lib/marketing-bridge';
 import { checkComplaintMirror } from '@/lib/suppression-mirror';
@@ -116,8 +116,8 @@ function hasSmtpConfig(): boolean {
   );
 }
 
-let transporter: nodemailer.Transporter | null = null;
-function getTransporter(): nodemailer.Transporter {
+let transporter: Transporter | null = null;
+function getTransporter(): Transporter {
   if (!transporter) {
     if (!hasSmtpConfig()) {
       // Development convenience only. jsonTransport serialises the message and
