@@ -19,6 +19,7 @@ import {
   testQuery,
   type TestInput,
 } from '@/lib/calculators/strength-engine';
+import { MarketingOptIn } from '@/components/MarketingOptIn';
 
 type Fields = Record<'division' | 'bw' | 'sq' | 'sqr' | 'dl' | 'dlr' | 'pr' | 'prr' | '5k', string>;
 
@@ -309,8 +310,9 @@ function EmailResult({ input, verdict }: { input: TestInput; verdict: string }) 
         <div id="se-error" aria-live="polite">
           {capture.error ? <p className="font-body text-sm text-red-300">{capture.error}</p> : null}
         </div>
+        <MarketingOptIn className="font-body text-sm text-white/85" />
         <p className="font-body text-xs text-white/70">
-          Signing up means you will get training emails from HybridX. Unsubscribe any time. See our{' '}
+          We email your result either way. See our{' '}
           <a href="/privacy-policy" className="underline">
             privacy notice
           </a>

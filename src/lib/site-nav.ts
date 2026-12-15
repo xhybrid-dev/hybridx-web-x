@@ -162,6 +162,7 @@ export function footerColumns(now = new Date()): NavGroup[] {
         { label: 'FAQ', href: '/#faq' },
         { label: 'Privacy Policy', href: '/privacy-policy' },
         { label: 'Terms of Use', href: '/terms' },
+        { label: 'App Terms', href: '/app-terms' },
         { label: 'Shop Terms', href: '/shop-terms' },
       ],
     },

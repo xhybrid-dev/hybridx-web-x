@@ -57,7 +57,7 @@ const faqs = [
   },
   {
     question: 'How do I cancel?',
-    answer: 'Cancel anytime from your account settings inside the app — it takes two clicks and stops the next billing cycle. No phone calls, no emails required.',
+    answer: 'Cancel anytime under Subscription inside the app: two clicks, and you are not charged again. You keep access to the end of the month you have paid for, and we email you to confirm. No phone calls, no emails required.',
   },
   {
     question: 'What\'s the difference between the free plan and the app?',
@@ -224,7 +224,7 @@ export default function AppLandingPage() {
                 <CardContent className="p-0">
                   <p className="font-headline text-sm uppercase tracking-widest text-accent-ink mb-2">HybridX App</p>
                   <p className="text-5xl font-headline font-extrabold text-primary mb-1">£5<span className="text-lg text-muted-foreground font-body">/month</span></p>
-                  <p className="text-muted-foreground font-body mb-6">14-day free trial. Cancel anytime in two clicks — no calls, no emails.</p>
+                  <p className="text-muted-foreground font-body mb-6">14-day free trial, no card needed. Then renews monthly until you cancel: cancel anytime in two clicks, no calls, no emails.</p>
                   <ul className="text-left space-y-2 mb-6 font-body">
                     <li className="flex items-center gap-2"><CheckCircle className="h-4 w-4 text-accent-ink flex-shrink-0" /> Full program library</li>
                     <li className="flex items-center gap-2"><CheckCircle className="h-4 w-4 text-accent-ink flex-shrink-0" /> Daily workout tracking</li>

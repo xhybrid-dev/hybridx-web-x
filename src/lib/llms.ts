@@ -58,6 +58,7 @@ export const PAGE_INFO: Record<string, { title: string; about: string }> = {
   '/privacy-policy': { title: 'Privacy Policy', about: 'How data is collected and used' },
   '/terms': { title: 'Terms of Use', about: 'Terms for the site' },
   '/shop-terms': { title: 'Shop Terms', about: 'Terms for paid downloads' },
+  '/app-terms': { title: 'App Terms', about: 'Terms for the HybridX app: account, trial, membership, cancelling' },
 };
 
 function appPrice(): string {

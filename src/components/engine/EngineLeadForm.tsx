@@ -6,6 +6,7 @@ import { useMagnetCapture } from '@/hooks/use-magnet-capture';
 import { ENGINE_MAGNET } from '@/lib/engine-magnet';
 import Heartbeat from './Heartbeat';
 import { trackEvent } from '@/lib/analytics';
+import { MarketingOptIn } from '@/components/MarketingOptIn';
 
 type Variant = 'dark' | 'light' | 'band';
 
@@ -185,9 +186,11 @@ export default function EngineLeadForm({
           )}
         </div>
 
+        <MarketingOptIn
+          className={`mt-1 text-sm ${dark || band ? 'text-engine-paper/85' : 'text-engine-ink'}`}
+        />
         <p className={`mt-1 text-sm ${dark || band ? 'text-engine-paper/70' : 'text-engine-mutedrose'}`}>
-          Free. No spam. Signing up means you will get training emails from HybridX; unsubscribe any time.
-          See our{' '}
+          Free. We send the guide either way. See our{' '}
           <a href="/privacy-policy" className="underline underline-offset-2">
             privacy policy
           </a>

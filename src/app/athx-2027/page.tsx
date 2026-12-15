@@ -623,7 +623,7 @@ export default function AthxFunnelPage() {
               <AthxGuideForm
                 placement="footer"
                 label="Get the one-page guide to ATHX"
-                support="One page, no fluff. We email you the download link, then one more email about the ATHX training books."
+                support="One page, no fluff. We email you the download link, and one more email about the ATHX training books only if you tick the box."
               />
             </div>
           </div>

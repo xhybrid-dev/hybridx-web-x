@@ -35,9 +35,11 @@ describe('the build a bigger engine page', () => {
 });
 
 describe('the email form on the engine funnel', () => {
-  it('says what signing up means and links the privacy policy', () => {
+  it('asks about training emails with its own unticked box and links the privacy policy', () => {
+    // Until December 2026 the form said signing up meant training emails. The
+    // guide now goes either way and the emails need the box (marketing-opt-in.test.tsx).
     const form = read('src/components/engine/EngineLeadForm.tsx');
-    expect(form).toContain('Signing up means you will get training emails from HybridX');
+    expect(form).toContain('<MarketingOptIn');
     expect(form).toContain('href="/privacy-policy"');
   });
 });

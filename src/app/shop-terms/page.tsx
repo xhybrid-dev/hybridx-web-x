@@ -27,12 +27,12 @@ export default function ShopTermsPage() {
       <Header />
       <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-3xl flex-grow px-4 py-12 sm:px-6 md:py-16">
         <h1 className="font-headline text-3xl font-bold">Shop terms</h1>
-        <p className="mt-2 text-sm text-muted-foreground">Last updated: 2 October 2026</p>
+        <p className="mt-2 text-sm text-muted-foreground">Last updated: 15 December 2026</p>
 
         <div className="space-y-4 text-muted-foreground">
           <h2 className={`${h2} text-foreground`}>Who you are buying from</h2>
           <p>
-            Downloads on hybridx.club are sold by HybridX. Contact:{' '}
+            Downloads on hybridx.club are sold by HybridX Hub, run by Jon Lee. Contact:{' '}
             <a href={`mailto:${SHOP_SUPPORT_EMAIL}`} className="underline underline-offset-4">
               {SHOP_SUPPORT_EMAIL}
             </a>

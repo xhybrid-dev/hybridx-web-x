@@ -273,6 +273,8 @@ async function ensureOrderEmail(
       shortId: order.shortId,
       itemNames: itemNames(order, event),
       amountTotal: order.amountTotal,
+      consentText: order.consent?.text ?? null,
+      consentAt: toDate(order.consent?.acceptedAt),
     });
   } catch (err) {
     const error = err instanceof Error ? err : new Error(String(err));

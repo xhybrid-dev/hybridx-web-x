@@ -25,6 +25,7 @@ import {
 import { trackEvent } from '@/lib/analytics';
 import TrackedLink from '@/components/TrackedLink';
 import { appSignupHref, seedFromFreePlan } from '@/lib/app-seed';
+import { MarketingOptIn } from '@/components/MarketingOptIn';
 
 export interface HyroxEvent {
   name: string;
@@ -480,10 +481,12 @@ export default function HyroxDominationForm({ initialEvents = [] }: HyroxDominat
         </p>
       )}
 
+      <MarketingOptIn className="font-body text-sm text-foreground" />
+
       <SubmitButton />
 
       <p className="text-left font-body text-xs text-muted-foreground">
-        Signing up means you will get training emails from HybridX. Unsubscribe any time. See our{' '}
+        Your plan downloads either way. See our{' '}
         <Link href="/privacy-policy" className="underline underline-offset-2 hover:text-primary">
           privacy policy
         </Link>

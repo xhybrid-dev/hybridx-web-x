@@ -167,7 +167,8 @@ describe('consent posture travels with the lead, not just the answer', () => {
     // If the grant half sent `implied`, clicking the confirmation link would
     // relabel the route as one that never asked twice.
     expect(sent.filter((p) => p === 'confirmed')).toHaveLength(2);
-    expect(sent.filter((p) => p === 'implied')).toHaveLength(1);
+    // saveLead's forms ask with an unticked box of their own.
+    expect(sent.filter((p) => p === 'explicit')).toHaveLength(1);
   });
 });
 

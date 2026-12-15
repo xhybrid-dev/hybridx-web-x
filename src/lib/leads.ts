@@ -59,6 +59,13 @@ export interface LeadInput {
    * lead's src when the visitor's link carried none (see leadSrc).
    */
   page?: string;
+  /**
+   * Whether the person ticked "Also send me HybridX training emails". The box
+   * starts unticked and the file is sent either way, so asking for a download
+   * is not agreeing to marketing (UK GDPR Art 7(4), PECR reg 22). Only `true`
+   * counts; anything else forwards `consent: false`.
+   */
+  marketingOptIn?: boolean;
 }
 
 /**
@@ -80,20 +87,21 @@ export function leadSrc(input: Pick<LeadInput, 'extra' | 'page'>): string | unde
 export async function saveLead(input: LeadInput): Promise<void> {
   const email = input.email.trim().toLowerCase();
 
-  // Push into the mailing system so this person can actually be nurtured.
-  // Single opt-in magnets carry consent: the forms state that signing up means
-  // ongoing email and that they can unsubscribe at any time, which is what the
-  // consent flag records.
+  // Push into the mailing system so this person can actually be nurtured, but
+  // mailed only if they ticked the box. Unticked, they arrive as a known
+  // contact with `consent: false`, which the app reads as "not given here"
+  // and never as withdrawing a yes they gave on an earlier form.
+  const optIn = input.marketingOptIn === true;
   const payload: ForwardLeadInput = {
     email,
     name: input.name?.trim() || undefined,
     source: input.source,
-    consent: true,
-    consentMethod: `magnet:${input.source}`,
-    // The form said signing up means ongoing email, which is what `implied`
-    // records. Sent so a route registered from this funnel's first lead is
-    // labelled correctly without anyone having to configure it.
-    consentPolicy: 'implied',
+    consent: optIn,
+    consentMethod: optIn ? `magnet:${input.source}:opt-in` : `magnet:${input.source}`,
+    // The funnel asks with a box of its own, which is what `explicit` records.
+    // Sent so a route registered from this funnel's first lead is labelled
+    // correctly without anyone having to configure it.
+    consentPolicy: 'explicit',
     utm: input.utm,
     tags: input.tags,
     src: leadSrc(input),
@@ -112,6 +120,8 @@ export async function saveLead(input: LeadInput): Promise<void> {
     utm: input.utm || {},
     userAgent: input.userAgent || '',
     ip: input.ip || '',
+    // The record of what they answered, kept with the time below.
+    marketingOptIn: optIn,
     createdAt: FieldValue.serverTimestamp(),
     // The outbox entry is written with the lead, in the same operation. Any
     // ordering where the forward is attempted before the entry exists is an
@@ -178,6 +188,9 @@ export async function upsertPendingLead(input: LeadInput): Promise<void> {
         userAgent: input.userAgent || '',
         ip: input.ip || '',
         tags: input.tags || [],
+        // What the box said on this request. markLeadConfirmed grants consent
+        // only if it was ticked: confirming proves the address, not a yes.
+        marketingOptIn: input.marketingOptIn === true,
         confirmed: false,
         createdAt: FieldValue.serverTimestamp(),
         ...pendingOutbox(payload),
@@ -187,8 +200,11 @@ export async function upsertPendingLead(input: LeadInput): Promise<void> {
       // a second request for the card would re-forward the pending (consent
       // false) payload after the confirmation had granted consent.
       {
+        // marketingOptIn is the latest answer: the link they click confirms
+        // the request it arrived for.
         mergeFields: [
           'source', 'email', 'name', 'tags', 'extra', 'utm', 'userAgent', 'ip', 'createdAt',
+          'marketingOptIn',
         ],
       }
     );
@@ -199,16 +215,30 @@ export async function upsertPendingLead(input: LeadInput): Promise<void> {
 /**
  * Marks an address as having clicked the confirmation link. Upserts, so a
  * confirmation still lands even if the pending write failed earlier.
+ *
+ * Consent goes with it only if the pending request ticked the opt-in box. A
+ * pending record from before the box existed has no answer stored, and its
+ * form said that signing up meant ongoing email, so it is read as a yes. With
+ * no pending record at all the answer is unknown, and `optInWhenUnknown`
+ * decides: a magnet says no, because its form asked and we lost the reply.
  */
 export async function markLeadConfirmed(
   source: LeadSource,
   email: string,
   tags?: string[],
+  { optInWhenUnknown = true }: { optInWhenUnknown?: boolean } = {},
 ): Promise<void> {
   const normalised = email.trim().toLowerCase();
+  const docId = leadDocId(source, normalised);
+  const ref = adminFirestore.collection('leads').doc(docId);
+  const pending = await ref.get();
+  const answered = pending.exists ? pending.get('marketingOptIn') : undefined;
+  const optIn =
+    typeof answered === 'boolean' ? answered : pending.exists ? true : optInWhenUnknown;
 
-  // A clicked confirmation link is the strongest consent evidence available,
-  // so this is where the mailing system is told they may be emailed. That
+  // A clicked confirmation link on a request that ticked the box is the
+  // strongest consent evidence available, so this is where the mailing system
+  // is told they may be emailed. That
   // grant is also what raises `consentGranted` there, which is the trigger a
   // confirmed opt-in nurture sequence starts from — so this call is not merely
   // bookkeeping, it is what actually begins the sequence.
@@ -219,7 +249,7 @@ export async function markLeadConfirmed(
   const payload: ForwardLeadInput = {
     email: normalised,
     source,
-    consent: true,
+    consent: optIn,
     consentMethod: `magnet:${source}:confirmed`,
     // Still `confirmed`: the posture describes the funnel, not this moment.
     // Sending `implied` on the grant would relabel the route as one that never
@@ -228,23 +258,18 @@ export async function markLeadConfirmed(
     tags,
   };
 
-  const docId = leadDocId(source, normalised);
-
-  await adminFirestore
-    .collection('leads')
-    .doc(docId)
-    .set(
-      {
-        source,
-        email: normalised,
-        confirmed: true,
-        confirmedAt: FieldValue.serverTimestamp(),
-        // Replaces whatever the pending write left, so the outbox now carries
-        // the consent-granting payload rather than the one that withheld it.
-        ...pendingOutbox(payload),
-      },
-      { merge: true }
-    );
+  await ref.set(
+    {
+      source,
+      email: normalised,
+      confirmed: true,
+      confirmedAt: FieldValue.serverTimestamp(),
+      // Replaces whatever the pending write left, so the outbox now carries
+      // the confirmed payload rather than the pending one.
+      ...pendingOutbox(payload),
+    },
+    { merge: true },
+  );
 
   attemptForwardAsync(`leads/${docId}`, payload);
 }

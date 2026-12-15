@@ -9,7 +9,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Timer, UploadCloud, RefreshCw, AlertTriangle, BarChart3, Info, Loader2 } from 'lucide-react';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, Legend, ResponsiveContainer } from 'recharts';
-import GPX from 'gpx-js';
 import { suggestElevationAdjustedSplits, type SuggestSplitsInput, type SplitSuggestion } from '@/ai/flows/suggest-splits-flow';
 import { useToast } from "@/hooks/use-toast";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
@@ -114,6 +113,10 @@ export default function SplitTimeCalculatorForm() {
 
       try {
         const fileContent = await file.text();
+        // Loaded on upload, never at import: gpx-js runs jsdom-global, which
+        // replaces Node's Blob with jsdom's (no .stream()) and broke the
+        // page's prerender under Next 16.5.
+        const { default: GPX } = await import('gpx-js');
         const gpx = new GPX(fileContent);
         if (gpx.tracks.length === 0 || gpx.tracks[0].points.length === 0) {
           setError('GPX file contains no track points.');

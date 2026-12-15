@@ -37,7 +37,7 @@ export default function TermsPage() {
       <Header />
       <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-3xl flex-grow px-4 py-12 sm:px-6 md:py-16">
         <h1 className="font-headline text-3xl font-bold">Terms of use</h1>
-        <p className="mt-2 text-sm text-muted-foreground">Last updated: 13 November 2026</p>
+        <p className="mt-2 text-sm text-muted-foreground">Last updated: 15 December 2026</p>
 
         <div className="space-y-4 text-muted-foreground">
           <h2 id="about" className={h2}>
@@ -61,9 +61,12 @@ export default function TermsPage() {
               .
             </li>
             <li>
-              The HybridX app at {appHost} is a separate service. Your subscription, billing and cancellation are
-              covered by the terms you accept when you sign up there. The iPhone app is downloaded from Apple&apos;s App
-              Store, whose terms also apply to the download itself.
+              The HybridX app at {appHost} is a separate service, covered by our{' '}
+              <Link href="/app-terms" className={link}>
+                app terms
+              </Link>
+              , which you accept when you sign up there: your account, membership, billing and cancellation. The iPhone
+              app is downloaded from Apple&apos;s App Store, whose terms also apply to the download itself.
             </li>
             <li>
               Our apps for UNA Watch are supplied through the UNA app store, on its terms. Our paperback plans are

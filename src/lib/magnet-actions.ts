@@ -182,6 +182,9 @@ export async function submitMagnetLead(
     ip,
     userAgent,
     page: magnet.pagePath,
+    // The unticked "Also send me HybridX training emails" box (MarketingOptIn).
+    // The file goes either way; only a tick lets the mailing system mail them.
+    marketingOptIn: formData.get('marketingOptIn') === 'yes',
   };
 
   // 1) Record the lead. Best effort: it must never stand between somebody and
@@ -190,7 +193,7 @@ export async function submitMagnetLead(
   //    Which write depends on the delivery. A confirmed magnet upserts on
   //    (source, email) so asking twice does not inflate the denominator of its
   //    confirmation rate, and forwards without consent until the link is
-  //    clicked. An immediate one records consent now, because the form said so.
+  //    clicked. An immediate one records the box's answer now.
   try {
     if (magnet.delivery === 'confirmed') {
       await upsertPendingLead(leadInput);
@@ -300,7 +303,10 @@ export async function confirmMagnet(
   const downloadUrl = magnetAssetUrl(magnet, token);
 
   try {
-    await markLeadConfirmed(magnet.slug, verified.email, [magnet.tag]);
+    // A lost pending record means a lost answer: no consent rather than a guess.
+    await markLeadConfirmed(magnet.slug, verified.email, [magnet.tag], {
+      optInWhenUnknown: false,
+    });
   } catch (error) {
     // Not a failure for the visitor. They have confirmed, the token is valid,
     // and the asset is what they came for — withholding it because our own

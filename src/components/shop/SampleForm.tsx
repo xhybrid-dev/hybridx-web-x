@@ -4,6 +4,7 @@ import { useId } from 'react';
 import { Button } from '@/components/ui/button';
 import { useMagnetCapture } from '@/hooks/use-magnet-capture';
 import { GLASGOW_SAMPLE_MAGNET } from '@/lib/glasgow-sample-magnet';
+import { MarketingOptIn } from '@/components/MarketingOptIn';
 
 /**
  * Three free sample pages for an email address, confirmed opt-in.
@@ -76,9 +77,12 @@ export default function SampleForm({ placement = 'glasgow_shop' }: { placement?:
       <div id={errorId} aria-live="polite">
         {capture.error ? <p className="mt-2 text-sm font-medium text-destructive">{capture.error}</p> : null}
       </div>
-      <p className="mt-3 text-sm text-muted-foreground">
-        We email you a link to confirm your address, and the sample opens when you click it. Confirming also signs
-        you up to HybridX training emails about preparing for HYROX. Unsubscribe at any time. See the{' '}
+      <MarketingOptIn
+        className="mt-3 text-sm text-foreground"
+        label="Also send me HybridX training emails about preparing for HYROX. Unsubscribe any time."
+      />
+      <p className="mt-2 text-sm text-muted-foreground">
+        We email you a link to confirm your address, and the sample opens when you click it. See the{' '}
         <a href="/privacy-policy" className="underline underline-offset-4">
           privacy policy
         </a>
