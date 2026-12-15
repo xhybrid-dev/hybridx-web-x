@@ -187,7 +187,6 @@ export default function EngineLeadForm({
         </div>
 
         <MarketingOptIn
-          id={`${errorId}-opt-in`}
           className={`mt-1 text-sm ${dark || band ? 'text-engine-paper/85' : 'text-engine-ink'}`}
         />
         <p className={`mt-1 text-sm ${dark || band ? 'text-engine-paper/70' : 'text-engine-mutedrose'}`}>

@@ -1,4 +1,6 @@
-import type { ReactNode } from 'react';
+'use client';
+
+import { useId, type ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 
 /**
@@ -13,14 +15,15 @@ import { cn } from '@/lib/utils';
 export const MARKETING_OPT_IN_LABEL = 'Also send me HybridX training emails. Unsubscribe any time.';
 
 export function MarketingOptIn({
-  id,
   label = MARKETING_OPT_IN_LABEL,
   className,
 }: {
-  id: string;
   label?: ReactNode;
   className?: string;
 }) {
+  // Generated, not passed in: a page can hold the same form twice (the ATHX
+  // page does), and two boxes sharing an id would tick each other's label.
+  const id = useId();
   return (
     <div className={cn('flex items-start gap-2.5 text-left', className)}>
       <input

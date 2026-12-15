@@ -111,7 +111,6 @@ export default function AthxGuideForm({ placement, label, support }: AthxGuideFo
         </div>
 
         <MarketingOptIn
-          id="athx-guide-opt-in"
           className={styles.micro}
           label="Also send me one email about the ATHX training books. Unsubscribe any time."
         />

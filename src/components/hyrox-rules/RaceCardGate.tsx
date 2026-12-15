@@ -236,7 +236,6 @@ export default function RaceCardGate({ placement = 'rules_2026' }: { placement?:
                 </div>
 
                 <MarketingOptIn
-                  id="race-card-opt-in"
                   className="mt-2 font-body text-sm text-white/85"
                   label="Also send me a short series on racing the 2026/27 rules well, then HybridX training emails. Unsubscribe any time."
                 />

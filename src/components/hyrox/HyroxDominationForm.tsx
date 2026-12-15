@@ -481,7 +481,7 @@ export default function HyroxDominationForm({ initialEvents = [] }: HyroxDominat
         </p>
       )}
 
-      <MarketingOptIn id="free-plan-opt-in" className="font-body text-sm text-foreground" />
+      <MarketingOptIn className="font-body text-sm text-foreground" />
 
       <SubmitButton />
 

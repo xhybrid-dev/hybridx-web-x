@@ -319,7 +319,7 @@ function EmailFourWeeks({ input }: { input: PlannerInput }) {
         <div id="planner-error" aria-live="polite">
           {capture.error ? <p className="font-body text-sm text-red-300">{capture.error}</p> : null}
         </div>
-        <MarketingOptIn id="wp-opt-in" className="font-body text-sm text-white/85" />
+        <MarketingOptIn className="font-body text-sm text-white/85" />
         <p className="font-body text-xs text-white/70">
           We email your result either way. See our{' '}
           <a href="/privacy-policy" className="underline">

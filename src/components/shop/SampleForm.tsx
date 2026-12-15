@@ -78,7 +78,6 @@ export default function SampleForm({ placement = 'glasgow_shop' }: { placement?:
         {capture.error ? <p className="mt-2 text-sm font-medium text-destructive">{capture.error}</p> : null}
       </div>
       <MarketingOptIn
-        id={`${errorId}-opt-in`}
         className="mt-3 text-sm text-foreground"
         label="Also send me HybridX training emails about preparing for HYROX. Unsubscribe any time."
       />

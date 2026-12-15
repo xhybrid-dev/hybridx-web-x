@@ -24,13 +24,25 @@ const FORMS = [
 
 describe('the marketing opt-in', () => {
   it('renders unticked, as a named checkbox with a label', () => {
-    const html = renderToStaticMarkup(<MarketingOptIn id="t" />);
+    const html = renderToStaticMarkup(<MarketingOptIn />);
     expect(html).toContain('type="checkbox"');
     expect(html).toContain('name="marketingOptIn"');
     expect(html).toContain('value="yes"');
-    expect(html).toContain('for="t"');
+    expect(html).toMatch(/<input id="([^"]+)"[^>]*>.*<label for="\1"/);
     expect(html).not.toMatch(/checked/);
     expect(read('src/components/MarketingOptIn.tsx')).not.toMatch(/defaultChecked|checked=/);
+  });
+
+  it('gives each box its own id, so a page with the form twice still works', () => {
+    const html = renderToStaticMarkup(
+      <>
+        <MarketingOptIn />
+        <MarketingOptIn />
+      </>,
+    );
+    const ids = [...html.matchAll(/<input id="([^"]+)"/g)].map((m) => m[1]);
+    expect(ids).toHaveLength(2);
+    expect(new Set(ids).size).toBe(2);
   });
 
   it('is on every lead form, in place of the old bundled wording', () => {
