@@ -126,6 +126,9 @@ export async function submitFunnelLead(
       email,
       name: firstName,
       extra: { funnel: source, src: (formData.get('src') as string) || 'direct' },
+      // A list sign-up has no file to give: joining the email list is the
+      // whole of what the form asks, so sending it is the yes.
+      marketingOptIn: true,
       utm,
       ip,
       userAgent,

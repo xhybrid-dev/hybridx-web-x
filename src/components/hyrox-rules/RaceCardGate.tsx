@@ -6,6 +6,7 @@ import { ArrowRight, Loader2, MailCheck } from 'lucide-react';
 import { trackEvent } from '@/lib/analytics';
 import { useMagnetCapture } from '@/hooks/use-magnet-capture';
 import { RACE_CARD_MAGNET } from '@/lib/race-card-magnet';
+import { MarketingOptIn } from '@/components/MarketingOptIn';
 
 const CARD_CONTENTS = [
   'The completion standard for all eight stations, so you know what “finished” means before a judge has to tell you',
@@ -234,9 +235,18 @@ export default function RaceCardGate({ placement = 'rules_2026' }: { placement?:
                   )}
                 </div>
 
-                <p className="mt-2 font-body text-xs leading-relaxed text-white/40">
-                  We will email you a link to confirm, then the card. After that, a short series on
-                  racing the 2026/27 rules well. Unsubscribe any time.
+                <MarketingOptIn
+                  id="race-card-opt-in"
+                  className="mt-2 font-body text-sm text-white/85"
+                  label="Also send me a short series on racing the 2026/27 rules well, then HybridX training emails. Unsubscribe any time."
+                />
+
+                <p className="mt-2 font-body text-xs leading-relaxed text-white/60">
+                  We will email you a link to confirm, then the card. See our{' '}
+                  <a href="/privacy-policy" className="underline underline-offset-2">
+                    privacy policy
+                  </a>
+                  .
                 </p>
               </form>
             </>

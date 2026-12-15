@@ -27,11 +27,11 @@ import { parseTestInput, testQuery } from '@/lib/calculators/strength-engine';
 /**
  * How the asset reaches the person.
  *
- *   - `immediate` — single opt-in. The form states that signing up means
- *     ongoing email, the address is recorded as consenting, and the guide is
- *     sent straight away.
+ *   - `immediate` — single opt-in. The guide is sent straight away, and the
+ *     address is recorded as consenting only if the form's unticked
+ *     MarketingOptIn box was ticked.
  *   - `confirmed` — double opt-in. The email carries a signed link; clicking it
- *     is what grants consent and unlocks the file. Use this when the list will
+ *     unlocks the file, and grants consent if the box was ticked. Use this when the list will
  *     be sold to rather than merely nurtured: an address nobody verified is
  *     worth very little at launch.
  */
@@ -241,8 +241,8 @@ export const MAGNETS: readonly MagnetDefinition[] = [
     tag: 'vo2max-guide',
     pagePath: '/build-a-bigger-engine',
     rateLimitBucket: 'engine-guide',
-    // Single opt-in: the form states that signing up means ongoing email, and
-    // the guide arrives immediately rather than behind a confirmation.
+    // Single opt-in: the guide arrives immediately rather than behind a
+    // confirmation, and ongoing email only if the opt-in box was ticked.
     delivery: 'immediate',
     asset: {
       kind: 'public',

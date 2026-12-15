@@ -63,6 +63,9 @@ export async function signUpForTrainingPlan(
       // bounded and pattern-checked, since anyone can put anything in a URL.
       extra: { event, eventDate, mode, ...(srcOf(formData) ? { src: srcOf(formData) } : {}) },
       page: '/free-hyrox-plan',
+      // The unticked "Also send me HybridX training emails" box. The plan
+      // downloads either way.
+      marketingOptIn: formData.get('marketingOptIn') === 'yes',
       ip,
       userAgent,
     });

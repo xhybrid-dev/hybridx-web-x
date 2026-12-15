@@ -119,7 +119,10 @@ broken.
 2. **Build the page.** Pages are deliberately bespoke — a generic renderer would
    have made the ATHX pacing calculator impossible. Use `useMagnetCapture(slug,
    placement)` for the form behaviour and write your own markup; see
-   `src/components/athx/AthxGuideForm.tsx` for the shortest example.
+   `src/components/athx/AthxGuideForm.tsx` for the shortest example. Put
+   `<MarketingOptIn>` in the form and say the file comes either way: the box
+   is unticked, and only a tick lets the mailing system mail the lead
+   (`marketing-opt-in.test.tsx` lists every lead form).
 3. **Confirmed opt-in only**: add a confirm page that renders a component
    calling `confirmMagnet.bind(null, slug)`. It must *not* confirm on render —
    Outlook Safe Links and Gmail prefetch every URL in an inbound message, so a

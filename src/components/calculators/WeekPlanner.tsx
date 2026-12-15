@@ -27,6 +27,7 @@ import {
   type PlannedWeek,
   type PlannerInput,
 } from '@/lib/calculators/week-planner';
+import { MarketingOptIn } from '@/components/MarketingOptIn';
 
 const DEFAULT: PlannerInput = { days: 4, goal: 'first-hyrox', kit: 'full-gym', longRunDay: 5 };
 const DATE = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' });
@@ -318,8 +319,9 @@ function EmailFourWeeks({ input }: { input: PlannerInput }) {
         <div id="planner-error" aria-live="polite">
           {capture.error ? <p className="font-body text-sm text-red-300">{capture.error}</p> : null}
         </div>
+        <MarketingOptIn id="wp-opt-in" className="font-body text-sm text-white/85" />
         <p className="font-body text-xs text-white/70">
-          Signing up means you will get training emails from HybridX. Unsubscribe any time. See our{' '}
+          We email your result either way. See our{' '}
           <a href="/privacy-policy" className="underline">
             privacy notice
           </a>

@@ -4,6 +4,7 @@ import styles from '@/app/athx-2027/athx.module.css';
 import { useMagnetCapture } from '@/hooks/use-magnet-capture';
 import { ATHX_MAGNET } from '@/lib/athx-magnet';
 import { useCalculatorUsed } from '@/components/athx/calc-usage';
+import { MarketingOptIn } from '@/components/MarketingOptIn';
 
 interface AthxGuideFormProps {
   /** Which form on the page. Recorded on the lead, and segmented on later. */
@@ -109,9 +110,14 @@ export default function AthxGuideForm({ placement, label, support }: AthxGuideFo
           {capture.error ? <p className={styles.error}>{capture.error}</p> : null}
         </div>
 
+        <MarketingOptIn
+          id="athx-guide-opt-in"
+          className={styles.micro}
+          label="Also send me one email about the ATHX training books. Unsubscribe any time."
+        />
+
         <p className={styles.micro}>
-          We will email you a link to the guide, then one more email about the ATHX training
-          books, and then nothing. Unsubscribe any time. See our{' '}
+          We will email you a link to the guide either way. See our{' '}
           <a href="/privacy-policy">privacy notice</a>.
         </p>
       </form>
