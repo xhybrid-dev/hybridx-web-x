@@ -53,7 +53,7 @@ export const PAGE_UPDATED: Readonly<Record<string, string>> = {
   '/trail': '2026-11-25',
   '/training': '2026-12-14',
   '/contact': '2026-11-25',
-  '/shop-terms': '2026-11-25',
+  '/shop-terms': '2026-12-15',
   '/terms': '2026-12-15',
   '/guides': '2026-11-25',
   '/guides/how-we-write': '2026-11-25',
