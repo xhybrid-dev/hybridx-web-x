@@ -19,6 +19,7 @@ const FORMS = [
   'src/components/engine/EngineLeadForm.tsx',
   'src/components/shop/SampleForm.tsx',
   'src/components/hyrox-rules/RaceCardGate.tsx',
+  'src/components/score/HybridScoreTool.tsx',
   'src/components/hyrox/HyroxDominationForm.tsx',
 ];
 

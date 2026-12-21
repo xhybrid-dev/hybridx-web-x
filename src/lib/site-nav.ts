@@ -70,6 +70,7 @@ export function primaryNav(now = new Date()): NavEntry[] {
       label: 'Tools',
       description: 'Free calculators for pacing and planning',
       links: [
+        { label: 'Hybrid Athlete Score', href: '/score', blurb: 'Your 0 to 100 score and weakest link', addedOn: '2026-12-21' },
         { label: 'HYROX Pacer', href: '/calculators/hyrox-pacer', blurb: 'Splits for every run and station' },
         { label: 'Hybrid Week Planner', href: '/calculators/week-planner', blurb: 'Your training week, laid out' },
         { label: 'Strength & Engine Test', href: '/calculators/strength-engine-test', blurb: 'Find your weakest link' },
@@ -77,7 +78,6 @@ export function primaryNav(now = new Date()): NavEntry[] {
         { label: 'Treadmill FIT/TCX Generator', href: '/calculators/garmin-tcx-generator', blurb: 'Treadmill runs into Garmin and Strava' },
         { label: 'Running Calculators', href: '/calculators/running', blurb: 'Pace, splits and race predictions' },
         { label: 'Strength Calculators', href: '/calculators/strength', blurb: 'One-rep max, loads and percentages' },
-        { label: 'Health & Nutrition Calculators', href: '/calculators/general-health', blurb: 'Calories, macros and more' },
         { label: 'All Calculators & Tools', href: '/calculators', blurb: 'Everything in one place' },
       ],
     },
@@ -130,6 +130,7 @@ export function footerColumns(now = new Date()): NavGroup[] {
       label: 'Free Tools',
       links: [
         { label: 'All Calculators & Tools', href: '/calculators' },
+        { label: 'Hybrid Athlete Score', href: '/score' },
         { label: 'HYROX Pacer', href: '/calculators/hyrox-pacer' },
         { label: 'Hybrid Week Planner', href: '/calculators/week-planner' },
         { label: 'Strength & Engine Test', href: '/calculators/strength-engine-test' },
