@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Image from 'next/image';
 import Link from 'next/link';
 import StandaloneBar from '@/components/StandaloneBar';
 import ConsentSettingsButton from '@/components/consent/ConsentSettingsButton';
@@ -16,6 +17,7 @@ export const metadata: Metadata = createMetadata({
   description:
     'Six benchmarks, one 0 to 100 Hybrid Score: your athlete archetype, a spider chart of running, erg and strength, and the one limiter to train first. Free, in under a minute.',
   path: '/score',
+  image: '/score/og-image.png',
 });
 
 export default function ScorePage() {
@@ -25,11 +27,12 @@ export default function ScorePage() {
       <main id="main-content" tabIndex={-1} className="flex-1">
         <div className="mx-auto w-full max-w-lg px-4 pb-14 pt-6">
           <header className="mb-6">
-            <Link href="/" aria-label="HybridX home" className="inline-block font-headline text-xl font-extrabold tracking-tight text-white">
-              HYBRID<span className="text-[#fbd85b]">X</span>
+            <Link href="/" aria-label="HybridX home" className="inline-block">
+              {/* The site's own logo (public/Full Logo (2).png), recoloured white for the dark page. */}
+              <Image src="/score/hybridx-logo-white.png" alt="HybridX.club" width={1000} height={519} priority className="h-14 w-auto" />
             </Link>
             <h1 className="mt-4 font-headline text-3xl font-extrabold leading-tight">
-              Your Hybrid Score, <span className="text-[#fbd85b]">and your weakest link</span>
+              Your Hybrid Score, <span className="text-[#fadb5c]">and your weakest link</span>
             </h1>
             <p className="mt-3 font-body text-base text-[#A3A3A3]">
               Six benchmarks across running, the erg and strength, scored 0 to 100 against HYROX-level standards. You get your score, your

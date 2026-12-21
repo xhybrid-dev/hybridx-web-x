@@ -9,7 +9,7 @@ export const COLORS = {
   border: '#2A2A2A',
   text: '#FFFFFF',
   muted: '#A3A3A3',
-  yellow: '#fbd85b',
+  yellow: '#fadb5c',
   teal: '#00aaaa',
 } as const;
 

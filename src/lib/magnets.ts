@@ -374,7 +374,7 @@ export const MAGNETS: readonly MagnetDefinition[] = [
         'Train the limiter, hold the rest. Two focused sessions a week on your lowest axis will move your overall score further than another session on the one you are already good at.',
       footerLinkLabel: 'Work out your score again',
       reason: 'you asked for your Hybrid Score report at',
-      accent: '#fbd85b',
+      accent: '#fadb5c',
       accentText: '#111111',
     },
   },

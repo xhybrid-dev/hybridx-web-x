@@ -62,7 +62,7 @@ export default function SpiderChart({ axes, erg }: { axes: Record<Axis, number |
       </svg>
       <figcaption className="mt-2 flex flex-wrap items-center justify-center gap-x-5 gap-y-1 font-body text-xs text-[#A3A3A3]">
         <span className="inline-flex items-center gap-1.5">
-          <span aria-hidden="true" className="inline-block h-2.5 w-2.5 rounded-sm bg-[#fbd85b]" /> You
+          <span aria-hidden="true" className="inline-block h-2.5 w-2.5 rounded-sm bg-[#fadb5c]" /> You
         </span>
         <span className="inline-flex items-center gap-1.5">
           <span aria-hidden="true" className="inline-block w-4 border-t-2 border-dashed border-[#00aaaa]" /> HYROX Open ready ({REFERENCE_SCORE})
