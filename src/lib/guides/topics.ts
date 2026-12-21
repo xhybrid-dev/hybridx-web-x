@@ -291,6 +291,13 @@ export const SITE_PAGES: readonly SitePage[] = [
     hub: 'Is strength or your engine holding you back? Three lifts and a 5 km, and the eight weeks that follow.',
     owns: ['hyrox strength test', 'hyrox fitness test', 'hyrox benchmark', 'hyrox benchmark test', 'strength or engine'],
   },
+  {
+    route: '/score',
+    title: 'Hybrid Athlete Score',
+    pillar: 'tools',
+    hub: 'Six benchmarks, one 0 to 100 score: your athlete archetype and the limiter to train first.',
+    owns: ['hybrid athlete score', 'hybrid score', 'hybrid score calculator', 'hybrid athlete test'],
+  },
   { route: '/app', title: 'The HybridX app', owns: ['hybridx app', 'hyrox app', 'hyrox training app', 'hyrox coaching app'] },
   { route: '/books', title: 'HybridX training books', owns: ['hyrox book', 'hyrox training book', 'athx book', 'hybridx books'] },
   { route: '/una', title: 'The X family for UNA Watch', owns: ['una watch apps', 'una watch hyrox'] },

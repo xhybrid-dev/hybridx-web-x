@@ -21,7 +21,7 @@ export default function PrivacyPolicyPage() {
             <CardHeader className="text-center pb-8">
               <CardTitle as="h1" className="text-3xl md:text-4xl font-headline text-primary">Privacy Policy</CardTitle>
               <CardDescription className="text-lg text-muted-foreground font-body mt-2">
-                Last updated: 15 December 2026
+                Last updated: 21 December 2026
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-8">
@@ -57,7 +57,9 @@ export default function PrivacyPolicyPage() {
                     your email address and, where the form asks, a race date. We use them to give you the file or plan you asked for
                     and, only if you tick the box on the form, to send training emails. Our basis is your consent for the emails, which
                     you can withdraw at any time with the unsubscribe link in each one, and our legitimate interest in delivering what
-                    you asked for. Training emails tell us whether they were opened and which links were clicked (section 8 explains
+                    you asked for. Where a tool emails you your result (the week planner, the strength and engine test and the Hybrid Score),
+                    the answers you entered go with your address so the link reopens your result; for the Hybrid Score we also keep your
+                    scores, archetype and biggest limiter with your sign-up, so any training emails you agree to can be about your weakest area. Training emails tell us whether they were opened and which links were clicked (section 8 explains
                     how), so that we send fewer emails nobody wants. A few downloads are sent only after you confirm your address with a button in an email, so that nobody can sign
                     you up but you. The free plan is built in your browser, but the race you chose, its date and how you chose it are stored with your sign-up, so the emails can count down to your race.
                   </li>
@@ -67,7 +69,7 @@ export default function PrivacyPolicyPage() {
                   </li>
                   <li>
                     <strong>Calculators:</strong> what you type into a calculator (age, weight, lifts, race times) is worked out in your
-                    browser and is not sent to us. There are two exceptions, the split-time calculator&apos;s elevation advice and the treadmill
+                    browser and is not sent to us unless you ask for your result by email (see above). There are two other exceptions, the split-time calculator&apos;s elevation advice and the treadmill
                     workout converter: the text or route details you enter there are sent through our server to Google&apos;s Gemini
                     service to produce the answer. They are not joined to your name or email address, and we do not use them to
                     profile you. Please leave out health details and anything that identifies you.

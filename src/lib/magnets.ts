@@ -23,6 +23,7 @@
 
 import { parsePlannerInput, plannerQuery } from '@/lib/calculators/week-planner';
 import { parseTestInput, testQuery } from '@/lib/calculators/strength-engine';
+import { leadSegment, parseScoreInput, scoreQuery } from '@/lib/calculators/hybrid-score';
 
 /**
  * How the asset reaches the person.
@@ -136,6 +137,14 @@ export interface MagnetDefinition {
   delivery: MagnetDelivery;
   asset: MagnetAsset;
   email: MagnetEmailCopy;
+  /**
+   * Fields and tags worked out from the submitted form, for a tool whose
+   * result is worth segmenting on (the Hybrid Score's archetype and limiter).
+   * Computed on the server from the answers, never read from the form as
+   * results, so nobody can post a score they did not get. Tags follow the
+   * `tag` rule; a lead carries five at most, this magnet's own included.
+   */
+  segment?(form: { get(name: string): FormDataEntryValue | null }): { extra: Record<string, unknown>; tags: string[] } | null;
 }
 
 // ---------------------------------------------------------------------------
@@ -325,6 +334,47 @@ export const MAGNETS: readonly MagnetDefinition[] = [
       footerLinkLabel: 'Take the test again',
       reason: 'you asked for your strength and engine result at',
       accent: '#fadb5c',
+      accentText: '#111111',
+    },
+  },
+  {
+    // The Hybrid Score (/score), the Instagram funnel. The score and the
+    // archetype are free; the email unlocks the chart and the breakdown, and
+    // the emailed link reopens the same report.
+    slug: 'hybrid_score',
+    name: 'Hybrid Athlete Score: full report',
+    tag: 'hybrid-score',
+    pagePath: '/score',
+    rateLimitBucket: 'hybrid-score',
+    delivery: 'immediate',
+    asset: {
+      kind: 'personal',
+      url(form) {
+        const input = parseScoreInput((key) => {
+          const v = form.get(key);
+          return typeof v === 'string' ? v : null;
+        });
+        return input ? `/score?${scoreQuery(input)}&view=report#report` : null;
+      },
+    },
+    segment(form) {
+      const input = parseScoreInput((key) => {
+        const v = form.get(key);
+        return typeof v === 'string' ? v : null;
+      });
+      return input ? leadSegment(input) : null;
+    },
+    email: {
+      subject: 'Your Hybrid Score report',
+      heading: 'Your full Hybrid Score report',
+      intro:
+        'Here is your report: the spider chart across all six benchmarks, your biggest limiter and what to do about it, and the focus for your archetype. Keep the link; retest in 8 weeks and see what moved.',
+      buttonLabel: 'Open my report',
+      insight:
+        'Train the limiter, hold the rest. Two focused sessions a week on your lowest axis will move your overall score further than another session on the one you are already good at.',
+      footerLinkLabel: 'Work out your score again',
+      reason: 'you asked for your Hybrid Score report at',
+      accent: '#fbd85b',
       accentText: '#111111',
     },
   },

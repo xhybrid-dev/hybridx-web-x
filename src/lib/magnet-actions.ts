@@ -165,6 +165,9 @@ export async function submitMagnetLead(
     if (value.trim()) extra[key] = value.trim().slice(0, 120);
   }
 
+  // A tool's result, recomputed here from its answers (see MagnetDefinition.segment).
+  const segment = magnet.segment?.(formData) ?? null;
+
   const leadInput = {
     source: magnet.slug,
     email,
@@ -176,8 +179,9 @@ export async function submitMagnetLead(
       src,
       referrer: referrer || null,
       ...extra,
+      ...segment?.extra,
     },
-    tags: [magnet.tag],
+    tags: [magnet.tag, ...(segment?.tags ?? [])].slice(0, 5),
     utm,
     ip,
     userAgent,

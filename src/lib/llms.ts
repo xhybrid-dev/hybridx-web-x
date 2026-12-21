@@ -40,6 +40,7 @@ export const PAGE_INFO: Record<string, { title: string; about: string }> = {
   '/calculators/hyrox-pacer': { title: 'HYROX Pacer', about: 'Every run and station split for a division and target finish' },
   '/calculators/week-planner': { title: 'Hybrid Week Planner', about: 'A 3, 4 or 5-day week of running and strength, with a calendar file' },
   '/calculators/strength-engine-test': { title: 'Strength and Engine Test', about: 'Whether strength or the engine is holding a HYROX time back' },
+  '/score': { title: 'Hybrid Athlete Score', about: 'A 0 to 100 score from six running, erg and strength benchmarks, with an archetype and the biggest limiter' },
   '/vdot': { title: 'VDOT Calculator', about: 'Jack Daniels VDOT and all five training paces from any race result' },
   '/calculators/garmin-tcx-generator': { title: 'Treadmill FIT/TCX Generator', about: 'Rebuild treadmill sessions and export a FIT or TCX file' },
   '/calculators/running': { title: 'Running Calculators', about: 'Pace, race times, splits, heart rate zones' },

@@ -91,3 +91,15 @@ describe('the X family pages', () => {
     },
   );
 });
+
+describe('the Hybrid Score page', () => {
+  const src = read('src/app/score/page.tsx');
+
+  it('has a bar and a logo back to the site, its legal links and the cookie choice', () => {
+    expect(src).toContain('<StandaloneBar />');
+    expect(src).toMatch(/<Link href="\/" aria-label="HybridX home"/);
+    expect(src).toContain('<ConsentSettingsButton');
+    for (const href of ['/privacy-policy', '/terms', '/contact']) expect(src).toContain(`href="${href}"`);
+    expect(src).toContain('<main id="main-content" tabIndex={-1}');
+  });
+});
