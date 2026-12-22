@@ -5,7 +5,7 @@ import Image from 'next/image';
 import { APP_BY_SLUG, GLANCES, type AppSlug } from '@/lib/una-family';
 import styles from './GlancesShowcase.module.css';
 
-const PARENT_APP_BY_GLANCE: Record<string, AppSlug> = {
+const PARENT_APP_BY_GLANCE: Partial<Record<string, AppSlug>> = {
   'streak-glance': 'streak',
   'run-glance': 'run',
   'training-glance': 'training',
@@ -19,13 +19,14 @@ export default function GlancesShowcase() {
       {GLANCES.map((glance) => {
         const idx = stateBySlug[glance.slug] ?? 0;
         const preview = glance.previews[idx] ?? glance.previews[0];
-        const parentSlug = PARENT_APP_BY_GLANCE[glance.slug] ?? 'streak';
-        const parentApp = APP_BY_SLUG[parentSlug];
+        // X Energy is not one of the seven session apps, so its Glance shows its own icon.
+        const parentSlug = PARENT_APP_BY_GLANCE[glance.slug];
+        const cardIcon = parentSlug ? APP_BY_SLUG[parentSlug].icon : glance.icon;
         return (
           <article key={glance.slug} className={styles.card}>
             <div className={styles.cardHead}>
               <Image
-                src={parentApp.icon}
+                src={cardIcon}
                 alt=""
                 width={40}
                 height={40}

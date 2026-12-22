@@ -1,14 +1,14 @@
 .grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 18px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
 }
 
 .card {
   background: #ffffff;
   border: 1px solid rgba(14, 19, 22, 0.1);
   border-radius: 24px;
-  padding: 22px;
+  padding: 18px;
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -120,8 +120,8 @@
   color: #334149;
 }
 
-/* Below 960px the three Glances become a swipe row instead of three stacked cards. */
-@media (max-width: 959px) {
+/* Below 1100px the four Glances become a swipe row instead of stacked cards. */
+@media (max-width: 1099px) {
   .grid {
     display: flex;
     gap: 12px;

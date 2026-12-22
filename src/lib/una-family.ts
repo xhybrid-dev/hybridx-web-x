@@ -379,12 +379,12 @@ export const RECORDERS: UnaApp[] = [
     name: 'X Run',
     watchName: 'X Run',
     tab: 'Run',
-    role: 'GPS & treadmill running with on-wrist VO2max estimate',
-    tagline: 'Know your engine.',
+    role: 'Everyday running with a VO2max estimate',
+    tagline: 'Record your runs and follow your VO2max.',
     summary:
-      'An everyday running app with an open, on-watch VO2max estimate from your steady running, personal bests, pacing detail and treadmill mode.',
+      'X Run records outdoor and treadmill runs, and estimates your VO2max from your steady outdoor running.',
     athleteBenefit:
-      'Track one transparent VO2max estimate built from all your steady running — road runs, X Trail routes and X Training sessions alike — without uploading to a black-box cloud.',
+      'Outdoor runs in X Trail and X Training count towards the same VO2max estimate, so it covers all your steady running.',
     palette: {
       ground: '#5C0F1A',
       deep: '#2C0710',
@@ -398,30 +398,28 @@ export const RECORDERS: UnaApp[] = [
     },
     features: [
       feat(
-        'On-wrist VO2max estimate',
-        'Uses the published ACSM running equation and heart-rate reserve across steady 1-minute windows with a heart-rate lag guard and 42-day rolling average — an estimate for tracking your trend, not a lab test.',
+        'VO2max estimate',
+        'Worked out on the watch from the pace and heart rate of your steady running over the last 42 days. It is an estimate for following your own trend, not a lab test.',
       ),
       feat(
-        'All your running feeds one trend',
-        'Automatically ingests steady running minutes from both X Trail and X Training, and retroactively re-scores your history if you update your measured maximum heart rate.',
-        true,
+        'Counts your other runs',
+        'Steady outdoor running in X Trail and X Training goes into the same estimate.',
       ),
       feat(
-        'Best splits & all-time PBs',
-        'Finds your fastest 1 km, 1 mile and 5 km inside every outdoor run and flags new personal bests automatically.',
-        true,
+        'Best splits',
+        'Finds your fastest 1 km, 1 mile and 5 km in each outdoor run and tells you when you set a personal best.',
       ),
       feat(
-        'Deep post-run detail',
-        'Cadence, step length, heart-rate zone breakdown, split halves and aerobic drift so you can see whether your pace held steady.',
+        'Run summary',
+        'Cadence, step length, time in each heart-rate zone, first and second half pace, and how much your heart rate drifted.',
       ),
       feat(
         'Treadmill mode',
-        'Estimates indoor speed and distance from your cadence with no GPS wait, then calibrates to the console distance after you save.',
+        'Estimates speed and distance from your cadence, with no wait for GPS. Enter the distance from the treadmill afterwards to correct it.',
       ),
       feat(
         'VO2max Glance',
-        "Add the companion VO2max Glance to view your latest estimate, change from last run and 10-run bar chart from the watch's glances screen.",
+        'Shows your latest estimate and recent runs on the watch’s glances screen. It is a separate download.',
       ),
     ],
     together: ['Counts in X Streak', 'VO2max from X Trail & X Training', 'Feeds VO2max Glance'],
@@ -455,12 +453,12 @@ export const RECORDERS: UnaApp[] = [
       ],
     },
     screens: [
-      screen('run', 'vo2max', 'VO2max', 'Current VO2max estimate, trend arrow and recent contributing runs.'),
-      screen('run', 'running', 'Running', 'Live outdoor pace, distance, elapsed time and heart rate.'),
-      screen('run', 'best-splits', 'Best splits', 'Fastest 1 km, 1 mile and 5 km splits with personal best badges.'),
-      screen('run', 'lap', 'Lap detail', 'Per-lap pace, distance and heart rate recorded cleanly to FIT.'),
-      screen('run', 'recent-runs', 'Contributing runs', 'Breakdown of recent runs across X Run, X Trail and X Training.'),
-      screen('run', 'summary', 'Summary', 'Post-run HR zones, form metrics and aerobic drift summary.'),
+      screen('run', 'vo2max', 'VO2max', 'Your current estimate, whether it is rising or falling, and the runs behind it.'),
+      screen('run', 'running', 'Running', 'Pace, distance, time and heart rate during the run.'),
+      screen('run', 'best-splits', 'Best splits', 'Your fastest 1 km, 1 mile and 5 km, with personal bests marked.'),
+      screen('run', 'lap', 'Lap detail', 'Pace, distance and heart rate for the lap.'),
+      screen('run', 'recent-runs', 'Contributing runs', 'The runs that went into your estimate, from X Run, X Trail and X Training.'),
+      screen('run', 'summary', 'Summary', 'Heart-rate zones, running form and heart-rate drift after the run.'),
     ],
   }),
 
@@ -549,12 +547,12 @@ export const RECORDERS: UnaApp[] = [
     name: 'X Ride',
     watchName: 'X Ride',
     tab: 'Ride',
-    role: 'Outdoor GPS cycling & indoor turbo intervals',
-    tagline: 'Stops when you stop.',
+    role: 'Outdoor rides and indoor trainer sessions',
+    tagline: 'Record your rides, outdoors or on the trainer.',
     summary:
-      'Built for road rides and indoor turbo trainers: smart hysteresis auto-pause at traffic lights outdoors, structured intervals and Tabata indoors, and unified heart-rate load.',
+      'X Ride records outdoor rides with GPS and indoor trainer sessions with timed intervals.',
     athleteBenefit:
-      'Add low-impact cycling volume alongside running and gym work without juggling separate systems — every road spin or turbo block adds directly to your X Streak week and Fitness curve.',
+      'Rides count towards the same week and training load as your runs and gym sessions.',
     palette: {
       ground: '#0E1A4F',
       deep: '#08102F',
@@ -568,28 +566,28 @@ export const RECORDERS: UnaApp[] = [
     },
     features: [
       feat(
-        'Hysteresis auto-pause',
-        'Pauses cleanly below 1.8 km/h and resumes above 3.2 km/h with a 5-second stale-GPS hold so tunnels never trigger false stops, paired with distinct 1-buzz pause and 2-buzz resume cues.',
+        'Outdoor rides',
+        'Records speed, distance, climbing and heart rate.',
       ),
       feat(
-        'Outdoors with GPS & barometer',
-        'Tracks live speed, distance, barometric climb and wrist or chest-strap heart rate, saving as a Strava-ready outdoor ride.',
+        'Auto-pause',
+        'Stops the clock when you stop, and starts it again when you ride off. The watch buzzes once for pause and twice for resume.',
       ),
       feat(
-        'Time or distance auto-laps',
-        'Split long road rides automatically by time (1–30 min) or by distance (1–25 km) without lifting a hand off the bars.',
+        'Automatic laps',
+        'Marks a lap every 1 to 30 minutes, or every 1 to 25 km.',
       ),
       feat(
-        'Indoor turbo intervals & Tabata',
-        'Switch indoors for free turbo rides, Custom Intervals (5–600 s work/rest, 1–30 rounds) or classic 8×20 s/10 s Tabata with 3-second countdown warnings.',
+        'Indoor sessions',
+        'Ride freely, set your own work and rest intervals, or do a Tabata: eight rounds of 20 seconds on and 10 seconds off.',
       ),
       feat(
-        'Chest strap or wrist heart rate',
-        'Uses wrist HR or a paired BLE heart-rate strap for clean zone tracking and honest Edwards training load (bike power and cadence sensors are not yet supported by the watch platform).',
+        'Heart rate',
+        'Uses the watch’s sensor or a paired chest strap. Bike power and cadence sensors are not supported.',
       ),
       feat(
-        'Cross-training that counts fairly',
-        'An hour in Zone 2 on the bike or hard turbo intervals scores the exact same heart-rate load currency as a run or gym circuit in X Streak.',
+        'Training load',
+        'Worked out from time in each heart-rate zone, as in every X app, so rides and runs can be added together.',
       ),
     ],
     together: ['Counts in X Streak as Ride', 'Shared heart-rate training load'],
@@ -614,12 +612,12 @@ export const RECORDERS: UnaApp[] = [
       ],
     },
     screens: [
-      screen('ride', 'riding', 'Riding', 'Live GPS speed, distance, elapsed time and heart rate outdoors.'),
-      screen('ride', 'auto-paused', 'Auto-paused', 'Clock halted automatically at a junction, ready to roll on.'),
-      screen('ride', 'intervals', 'Turbo intervals', 'Indoor work and rest countdown timers for structured trainer blocks.'),
-      screen('ride', 'summary', 'Summary', 'Post-ride distance, speed, climb, heart rate and zone totals.'),
-      screen('ride', 'saved', 'Saved', 'Saved confirmation displaying live X Streak week count and Load.'),
-      screen('ride', 'menu', 'Ride setup', 'Switch Outdoor/Indoor, Auto-pause, Auto-laps and turbo workouts.'),
+      screen('ride', 'riding', 'Riding', 'Speed, distance, time and heart rate during an outdoor ride.'),
+      screen('ride', 'auto-paused', 'Auto-paused', 'The clock stopped at a junction.'),
+      screen('ride', 'intervals', 'Turbo intervals', 'Countdown for work and rest on the trainer.'),
+      screen('ride', 'summary', 'Summary', 'Distance, speed, climbing, heart rate and time in each zone.'),
+      screen('ride', 'saved', 'Saved', 'The ride saved, with your week so far from X Streak and the training load.'),
+      screen('ride', 'menu', 'Ride setup', 'Choose outdoor or indoor, auto-pause, laps and indoor workouts.'),
     ],
   }),
 
@@ -628,12 +626,12 @@ export const RECORDERS: UnaApp[] = [
     name: 'X Workout',
     watchName: 'X Workout',
     tab: 'Workout',
-    role: '8-mode gym, strength, HIIT & HYROX-style circuit timer',
-    tagline: 'Eight ways to train. Every step timed.',
+    role: 'Timers for strength, intervals and circuits',
+    tagline: 'Eight timers for the gym.',
     summary:
-      'One watch app for gym strength, Open sets, EMOM, AMRAP, Tabata, custom intervals and HYROX-style circuits — with drift-free timers, rising 3-2-1 countdown tones and FIT strength sets.',
+      'X Workout has eight timers for the gym: Free, Strength, Open sets, EMOM, AMRAP, Tabata, Intervals and HYROX-style Circuits.',
     athleteBenefit:
-      'Ditch wall clocks and phone timers in the gym: press one button between heavy sets or let the watch drive every HIIT interval while X Streak automatically tags your session as Strength, Hybrid or Workout.',
+      'Gym sessions count towards your week in X Streak, marked as Strength, Hybrid or Workout.',
     palette: {
       ground: '#161618',
       deep: '#0C0C0D',
@@ -647,32 +645,28 @@ export const RECORDERS: UnaApp[] = [
     },
     features: [
       feat(
-        'Eight ways to train',
-        'Free, Strength (sets + rest timer), Open sets, EMOM, AMRAP, Tabata, Custom Intervals and HYROX-style Circuits — all built into one focused gym app.',
-        true,
+        'Strength sets',
+        'Times your sets and your rest, and saves each set with the activity. It does not count reps.',
       ),
       feat(
-        'Open sets with zero setup',
-        'Start straight away and tap R2 to flip smoothly between Set (counting up) and Rest (counting up) for up to 32 sets, saved as real FIT strength sets.',
-        true,
+        'Open sets',
+        'Nothing to set up. Press one button to switch between set and rest, for up to 32 sets.',
       ),
       feat(
-        'Any whole minute EMOM & AMRAP',
-        'Scroll any length from 1 to 60 minutes one minute at a time (or jump presets with R1), anchored to active time so a 60-minute EMOM ends on the exact second.',
-        true,
+        'EMOM and AMRAP',
+        'Any length from 1 to 60 minutes.',
       ),
       feat(
-        'Rising 3-2-1 countdown tones',
-        'Ascending audible tones on 3, 2, 1 into a longer finish tone plus distinct haptic patterns for work, rest, runs, stations and done.',
-        true,
+        'Tabata and intervals',
+        'The classic 20 seconds on and 10 off, or your own work and rest times.',
       ),
       feat(
-        'HYROX-style conditioning circuits',
-        'Configure 1 to 8 rounds of 100 m–1 km runs paired with the 8 HYROX-style stations, timing every segment cleanly on its own lap.',
+        'Circuits',
+        '1 to 8 rounds of a 100 m to 1 km run and a HYROX-style station, each timed as its own lap.',
       ),
       feat(
-        'Context-aware X Streak tagging',
-        'Records heart-rate zones, calories and FIT strength sets (no automatic rep counting), and files automatically in X Streak as Strength, Hybrid or Workout.',
+        'Countdown sounds',
+        'Three rising beeps before each change and a longer one at the end, with a buzz for work, rest and finish.',
       ),
     ],
     together: ['Counts in X Streak (Strength / Hybrid / Workout)', 'Writes FIT strength sets'],
@@ -697,13 +691,13 @@ export const RECORDERS: UnaApp[] = [
       ],
     },
     screens: [
-      screen('workout', 'open-sets', 'Open sets', 'Zero-setup gym timer flipping cleanly between Set and Rest on R2.'),
-      screen('workout', 'strength-set', 'Strength sets', 'Structured sets with automatic rest timer and FIT set recording.'),
-      screen('workout', 'rest-countdown', '3-2-1 rest', 'Rest countdown with rising audible tones before the next set.'),
-      screen('workout', 'tabata', 'Tabata', 'Classic 8-round 20 s work / 10 s rest interval face.'),
-      screen('workout', 'circuit-station', 'Circuit', 'HYROX-style circuit stepping through runs and all 8 stations.'),
-      screen('workout', 'saved', 'Saved', 'Saved screen showing training load and live X Streak progress.'),
-      screen('workout', 'menu', 'Workout picker', 'Pick any of the eight workout modes and step settings on-watch.'),
+      screen('workout', 'open-sets', 'Open sets', 'Switch between set and rest with one button.'),
+      screen('workout', 'strength-set', 'Strength sets', 'A set in progress, with the rest timer to follow.'),
+      screen('workout', 'rest-countdown', '3-2-1 rest', 'The countdown before the next set.'),
+      screen('workout', 'tabata', 'Tabata', 'Eight rounds of 20 seconds work and 10 seconds rest.'),
+      screen('workout', 'circuit-station', 'Circuit', 'A station in a HYROX-style circuit.'),
+      screen('workout', 'saved', 'Saved', 'The session saved, with your week so far from X Streak and the training load.'),
+      screen('workout', 'menu', 'Workout picker', 'Choose one of the eight timers.'),
     ],
   }),
 ];
@@ -1148,9 +1142,9 @@ export const GLANCES: GlanceSpec[] = [
     slug: 'streak-glance',
     name: 'X Streak Glance',
     icon: icon('streak-glance'),
-    headline: 'Your weekly climb, beads and Form — without opening the app.',
+    headline: 'Your week and your form.',
     detail:
-      'Updates automatically the moment you save in any of the six X apps, showing your mountain summit, weekly session beads and Form word.',
+      'Shows your streak, the sessions you have done this week and your form. It updates when you save a session in any X training app.',
     previews: [
       { file: '/una/screens/streak/glance-climbing.png', label: 'Climbing' },
       { file: '/una/screens/streak/glance-week-banked.png', label: 'Week banked' },
@@ -1161,9 +1155,9 @@ export const GLANCES: GlanceSpec[] = [
     slug: 'run-glance',
     name: 'VO2max Glance',
     icon: icon('run-glance'),
-    headline: 'Your VO2max estimate and 10-run bar chart at a flick.',
+    headline: 'Your VO2max estimate and recent trend.',
     detail:
-      "Reads X Run's latest estimate (combining steady runs from X Run, X Trail and X Training), showing your current figure, last-run delta and recent trend.",
+      "Shows X Run’s latest estimate, the change since your last run and a chart of recent runs.",
     previews: [
       { file: '/una/screens/run/glance-getting-fitter.png', label: 'Trending up' },
       { file: '/una/screens/run/glance-steady.png', label: 'Steady' },
@@ -1174,13 +1168,26 @@ export const GLANCES: GlanceSpec[] = [
     slug: 'training-glance',
     name: 'X Training Glance',
     icon: icon('training-glance'),
-    headline: "Today's session, target pace and 7-day plan strip.",
+    headline: "Today’s session and target pace.",
     detail:
-      'Reads a 14-day pre-worded schedule written by X Training, staying accurate for two full weeks with done, today, upcoming, rest and missed pips.',
+      'Shows today’s session from X Training and a strip of the week: done, still to come, rest and missed.',
     previews: [
       { file: '/una/screens/training/glance-today.png', label: 'Today' },
       { file: '/una/screens/training/glance-long-run.png', label: 'Long run' },
       { file: '/una/screens/training/glance-done.png', label: 'Done' },
+    ],
+  },
+  {
+    slug: 'energy-glance',
+    name: 'X Energy Glance',
+    icon: icon('energy-glance'),
+    headline: 'Your Energy now, and the Energy you woke with.',
+    detail:
+      'Shows Energy from 0 to 100 with a bar. Until noon it also shows how long you slept and this morning’s readiness. Needs X Energy.',
+    previews: [
+      { file: '/una/screens/energy/glance-morning.png', label: 'Morning' },
+      { file: '/una/screens/energy/glance-afternoon.png', label: 'Afternoon' },
+      { file: '/una/screens/energy/glance-learning.png', label: 'First nights' },
     ],
   },
 ];
@@ -1275,9 +1282,9 @@ export const HYBRID_CLOCK: WatchFaceSpec = {
   slug: 'hybrid-clock',
   name: 'Hybrid Clock',
   kind: 'Watch face',
-  tagline: 'Your week, round the time.',
+  tagline: 'A watch face that shows your training.',
   summary:
-    'The watch face for the X family. Your training week is the rim, the blade X takes the colon’s place once a session counts, and one word says what matters today, from X Training’s plan, X Streak’s form and X Run’s VO2max estimate.',
+    'Hybrid Clock shows your training week around the edge of the watch, with today’s session from X Training, your form from X Streak and your VO2max estimate from X Run.',
   icon: icon('clock'),
   moments: [
     {
@@ -1328,7 +1335,7 @@ export const HYBRID_CLOCK: WatchFaceSpec = {
       file: faceShot('recovery'),
       label: 'Form well below fitness',
       sources: ['streak'],
-      why: 'Your form from X Streak’s training load is well below your fitness and no plan session is due. Time to let the work land.',
+      why: 'Your form from X Streak’s training load is well below your fitness and no plan session is due. It is time to recover.',
     },
     {
       id: 'status',
@@ -1348,28 +1355,28 @@ export const HYBRID_CLOCK: WatchFaceSpec = {
       file: faceShot('night'),
       label: 'Night',
       sources: [],
-      why: 'From 22:00 to 06:00 every colour drops a level and the face says nothing. The time and the week stay.',
+      why: 'From 22:00 to 06:00 the colours are dimmer and there is no message. The time and your week still show.',
     },
   ],
   parts: [
     {
       id: 'rim',
-      title: 'The rim is your week',
+      title: 'Your week, around the edge',
       detail:
-        'Seven days from Monday at twelve o’clock, each none, low or high from that day’s training load, so a long gym session counts as well as a hard run. High is set by your X Streak fitness, so the bar rises as you get fitter. Today wears a white mark; the teal line inside is the watch’s own movement.',
+        'Seven segments, one for each day, starting with Monday at twelve o’clock. Each is empty, thin or thick depending on that day’s training load. How much counts as a hard day depends on your fitness in X Streak. Today has a white mark, and the teal line inside shows the movement the watch recorded.',
       sources: ['recorders', 'streak'],
     },
     {
       id: 'x',
-      title: 'The X for a colon',
+      title: 'The X in the time',
       detail: 'Once a session has counted today, as X Streak counts one, the HybridX blade X replaces the colon.',
       sources: ['streak'],
     },
     {
       id: 'word',
-      title: 'One word for what matters',
+      title: 'The message',
       detail:
-        'At most one headline, from the first rule that fires: the watch and you first, then today’s plan, then recovery, then what you have earned. A missed day never gets a word.',
+        'The face shows one message at a time. Today’s planned session comes first, then recovery, then progress. It never comments on a missed day.',
       sources: ['training', 'streak', 'run'],
     },
     {
@@ -1392,7 +1399,7 @@ export const HYBRID_CLOCK: WatchFaceSpec = {
     },
     {
       title: 'Quiet at night',
-      detail: 'From 22:00 every colour drops a level and the voice goes silent.',
+      detail: 'From 22:00 to 06:00 the colours are dimmer and there is no message.',
     },
     {
       title: 'Follows your watch',

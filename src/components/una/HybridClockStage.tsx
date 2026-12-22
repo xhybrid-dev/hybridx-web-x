@@ -62,7 +62,7 @@ function litWires(sources: FaceSource[]): Set<string> {
 }
 
 const sourceNames = (sources: FaceSource[]) =>
-  sources.map((s) => NODE_META[s].name).join(' + ') || 'Nothing: the face is quiet';
+  sources.map((s) => NODE_META[s].name).join(' + ') || 'Your watch’s clock';
 
 const AUTOPLAY_MS = 4200;
 
@@ -202,15 +202,15 @@ export default function HybridClockStage() {
         </div>
 
         <p className={styles.feedLine}>
-          <span className={styles.feedLabel}>{part ? 'This part reads' : 'Said because of'}</span>{' '}
+          <span className={styles.feedLabel}>{part ? 'This part uses' : 'Comes from'}</span>{' '}
           <span className={styles.feedNames}>{sourceNames(activeSources)}</span>
         </p>
       </div>
 
       <div className={styles.panel}>
         <div className={styles.panelHead}>
-          <h3 className={styles.panelTitle}>The voice</h3>
-          <p className={styles.panelLead}>One word at most, from the first rule that fires. Pick a moment.</p>
+          <h3 className={styles.panelTitle}>What it says</h3>
+          <p className={styles.panelLead}>Choose a message to see when it appears.</p>
           {!userDriven && (
             <button
               type="button"
@@ -288,7 +288,7 @@ export default function HybridClockStage() {
       </div>
 
       <div className={styles.anatomy}>
-        <h3 className={styles.anatomyTitle}>Read the face</h3>
+        <h3 className={styles.anatomyTitle}>The parts of the face</h3>
         <div className={styles.parts} role="group" aria-label="Parts of Hybrid Clock">
           {PARTS.map((p, i) => {
             const selected = p.id === partId;
@@ -318,7 +318,7 @@ export default function HybridClockStage() {
             </p>
           ))}
           <p hidden={partId !== null} className={styles.partHint}>
-            Pick a part and it is ringed on the face, with the apps that feed it.
+            Choose a part to see it marked on the watch.
           </p>
         </div>
       </div>
