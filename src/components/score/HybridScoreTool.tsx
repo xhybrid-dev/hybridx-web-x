@@ -198,7 +198,7 @@ export default function HybridScoreTool() {
 /* ── Step 1: the form ───────────────────────────────────────────────────── */
 
 const field =
-  'h-12 w-full rounded-lg border border-[#2A2A2A] bg-[#111111] px-3 font-body text-base text-white placeholder:text-[#6b6b6b] focus:border-[#fbd85b] focus:outline-none focus:ring-1 focus:ring-[#fbd85b] disabled:opacity-40';
+  'h-12 w-full rounded-lg border border-[#2A2A2A] bg-[#111111] px-3 font-body text-base text-white placeholder:text-[#6b6b6b] focus:border-[#fadb5c] focus:outline-none focus:ring-1 focus:ring-[#fadb5c] disabled:opacity-40';
 
 function Toggle<T extends string>({
   label,
@@ -220,7 +220,7 @@ function Toggle<T extends string>({
           aria-pressed={value === o.value}
           onClick={() => onChange(o.value)}
           className={`h-10 rounded-md px-3 font-headline text-sm font-bold transition-colors ${
-            value === o.value ? 'bg-[#fbd85b] text-[#111111]' : 'text-[#A3A3A3] hover:text-white'
+            value === o.value ? 'bg-[#fadb5c] text-[#111111]' : 'text-[#A3A3A3] hover:text-white'
           }`}
         >
           {o.label}
@@ -277,7 +277,7 @@ function BenchmarkForm({
             onClick={() => setF((x) => ({ ...x, skip: skipped ? '' : axis }))}
             title={canSkip ? undefined : 'You can leave out one benchmark'}
             className={`shrink-0 rounded-md border px-2.5 py-1.5 font-body text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-30 ${
-              skipped ? 'border-[#fbd85b] bg-[#fbd85b]/15 text-[#fbd85b]' : 'border-[#2A2A2A] text-[#A3A3A3] hover:text-white'
+              skipped ? 'border-[#fadb5c] bg-[#fadb5c]/15 text-[#fadb5c]' : 'border-[#2A2A2A] text-[#A3A3A3] hover:text-white'
             }`}
           >
             Not tested
@@ -441,7 +441,7 @@ function BenchmarkForm({
 
       <button
         type="submit"
-        className="h-14 w-full rounded-xl bg-[#fbd85b] font-headline text-lg font-extrabold text-[#111111] transition-colors hover:bg-[#fbd85b]/90"
+        className="h-14 w-full rounded-xl bg-[#fadb5c] font-headline text-lg font-extrabold text-[#111111] transition-colors hover:bg-[#fadb5c]/90"
       >
         Get my Hybrid Score
       </button>
@@ -475,7 +475,7 @@ function Report({
           <span className="ml-1 text-2xl font-bold text-[#A3A3A3]">/ 100</span>
         </h2>
         <p className="mt-1 font-body text-sm text-[#A3A3A3]">{tierLabel(result.overall)}</p>
-        <p className="mt-4 inline-block rounded-full border border-[#fbd85b]/50 bg-[#fbd85b]/15 px-4 py-1.5 font-headline text-sm font-extrabold uppercase tracking-wide text-[#fbd85b]">
+        <p className="mt-4 inline-block rounded-full border border-[#fadb5c]/50 bg-[#fadb5c]/15 px-4 py-1.5 font-headline text-sm font-extrabold uppercase tracking-wide text-[#fadb5c]">
           {result.archetype}
         </p>
         <p className="mx-auto mt-3 max-w-sm font-body text-sm text-white/85">{ARCHETYPE_FOCUS[result.archetype].summary}</p>
@@ -520,7 +520,7 @@ function Bar({ label, weight, score }: { label: string; weight: string; score: n
         <span className="tabular-nums text-white">{score === null ? <span className="text-[#A3A3A3]">Not tested</span> : `${score} / 100`}</span>
       </div>
       <div className="mt-1.5 h-2.5 overflow-hidden rounded-full bg-[#2A2A2A]" role="presentation">
-        <div className="h-full rounded-full bg-[#fbd85b]" style={{ width: `${score ?? 0}%` }} />
+        <div className="h-full rounded-full bg-[#fadb5c]" style={{ width: `${score ?? 0}%` }} />
       </div>
     </div>
   );
@@ -551,11 +551,11 @@ function Breakdown({ input, result }: { input: ScoreInput; result: ScoreResult }
         <Bar label="Strength" weight={pct(noErg ? WEIGHTS.strength / share : WEIGHTS.strength)} score={result.macros.strength} />
       </div>
 
-      <div className="rounded-2xl border border-[#fbd85b]/50 bg-[#fbd85b]/[0.07] p-5">
-        <p className="font-headline text-xs font-bold uppercase tracking-widest text-[#fbd85b]">Your biggest limiter</p>
+      <div className="rounded-2xl border border-[#fadb5c]/50 bg-[#fadb5c]/[0.07] p-5">
+        <p className="font-headline text-xs font-bold uppercase tracking-widest text-[#fadb5c]">Your biggest limiter</p>
         <div className="mt-1 flex items-baseline justify-between gap-3">
           <h3 className="font-headline text-xl font-bold text-white">{limiter.name}</h3>
-          <span className="font-headline text-2xl font-extrabold tabular-nums text-[#fbd85b]">{result.limiter.score}</span>
+          <span className="font-headline text-2xl font-extrabold tabular-nums text-[#fadb5c]">{result.limiter.score}</span>
         </div>
         <p className="mt-0.5 font-body text-xs text-[#A3A3A3]">{limiter.test}</p>
         <p className="mt-3 font-body text-sm leading-relaxed text-white/90">{limiter.fix}</p>
@@ -633,7 +633,7 @@ function EmailGate({ input, result, onUnlock }: { input: ScoreInput; result: Sco
         <button
           type="submit"
           disabled={capture.isPending}
-          className="h-12 w-full rounded-lg bg-[#fbd85b] font-headline font-extrabold text-[#111111] hover:bg-[#fbd85b]/90 disabled:opacity-60"
+          className="h-12 w-full rounded-lg bg-[#fadb5c] font-headline font-extrabold text-[#111111] hover:bg-[#fadb5c]/90 disabled:opacity-60"
         >
           {capture.isPending ? 'Unlocking…' : 'Unlock My Full Report'}
         </button>
@@ -675,7 +675,7 @@ function ShareActions({ input, result, onEdit }: { input: ScoreInput; result: Sc
         type="button"
         onClick={share}
         disabled={busy}
-        className="h-14 w-full rounded-xl bg-[#fbd85b] font-headline text-base font-extrabold text-[#111111] hover:bg-[#fbd85b]/90 disabled:opacity-60"
+        className="h-14 w-full rounded-xl bg-[#fadb5c] font-headline text-base font-extrabold text-[#111111] hover:bg-[#fadb5c]/90 disabled:opacity-60"
       >
         {busy ? 'Making your card…' : 'Download Instagram Story Card (PNG)'}
       </button>
@@ -690,7 +690,7 @@ function ShareActions({ input, result, onEdit }: { input: ScoreInput; result: Sc
         </p>
         <Link
           href="/free-hyrox-plan"
-          className="mt-3 inline-flex h-11 items-center rounded-lg border border-[#fbd85b] px-4 font-headline text-sm font-bold text-[#fbd85b] hover:bg-[#fbd85b]/10"
+          className="mt-3 inline-flex h-11 items-center rounded-lg border border-[#fadb5c] px-4 font-headline text-sm font-bold text-[#fadb5c] hover:bg-[#fadb5c]/10"
         >
           Get the free plan
         </Link>

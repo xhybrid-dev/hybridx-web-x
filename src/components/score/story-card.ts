@@ -17,6 +17,17 @@ function fontFamilies() {
   return { body, headline: `${headline}, ${body}` };
 }
 
+export const LOGO_SRC = '/score/hybridx-logo-white.png';
+
+function loadLogo(): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error('Could not load the logo'));
+    img.src = LOGO_SRC;
+  });
+}
+
 function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
   ctx.beginPath();
   ctx.moveTo(x + r, y);
@@ -51,45 +62,38 @@ export async function drawStoryCard(result: ScoreResult, erg: Erg): Promise<HTML
   ctx.textAlign = 'center';
   ctx.textBaseline = 'alphabetic';
 
-  // Wordmark
-  ctx.font = `800 64px ${headline}`;
-  const hybrid = 'HYBRID';
-  const wHybrid = ctx.measureText(hybrid).width;
-  const wX = ctx.measureText('X').width;
-  const left = mid - (wHybrid + wX) / 2;
-  ctx.textAlign = 'left';
-  ctx.fillStyle = COLORS.text;
-  ctx.fillText(hybrid, left, 150);
-  ctx.fillStyle = COLORS.yellow;
-  ctx.fillText('X', left + wHybrid, 150);
-  ctx.textAlign = 'center';
+  // The logo: the site's own file, recoloured white (public/score/hybridx-logo-white.png).
+  const logo = await loadLogo();
+  const logoW = 280;
+  const logoH = (logo.naturalHeight / logo.naturalWidth) * logoW;
+  ctx.drawImage(logo, mid - logoW / 2, 95, logoW, logoH);
 
   ctx.fillStyle = COLORS.muted;
   ctx.font = `700 34px ${body}`;
-  ctx.fillText('H Y B R I D   A T H L E T E   S C O R E', mid, 215);
+  ctx.fillText('H Y B R I D   A T H L E T E   S C O R E', mid, 295);
 
   // The score
   ctx.fillStyle = COLORS.text;
   ctx.font = `800 250px ${headline}`;
-  ctx.fillText(String(result.overall), mid, 490);
+  ctx.fillText(String(result.overall), mid, 530);
   ctx.fillStyle = COLORS.muted;
   ctx.font = `700 54px ${body}`;
-  ctx.fillText(`/ 100  ·  ${tierLabel(result.overall)}`, mid, 565);
+  ctx.fillText(`/ 100  ·  ${tierLabel(result.overall)}`, mid, 600);
 
   // Archetype pill
   ctx.font = `800 46px ${headline}`;
   const arch = result.archetype.toUpperCase();
   const pillW = ctx.measureText(arch).width + 96;
-  roundRect(ctx, mid - pillW / 2, 600, pillW, 88, 44);
+  roundRect(ctx, mid - pillW / 2, 632, pillW, 84, 42);
   ctx.fillStyle = COLORS.yellow;
   ctx.fill();
   ctx.fillStyle = COLORS.bg;
-  ctx.fillText(arch, mid, 660);
+  ctx.fillText(arch, mid, 690);
 
   // Spider chart
   const cx = mid;
-  const cy = 1045;
-  const R = 215;
+  const cy = 1065;
+  const R = 205;
   ctx.lineWidth = 2;
   ctx.strokeStyle = COLORS.border;
   for (const s of [20, 40, 60, 80, 100]) {
@@ -110,7 +114,7 @@ export async function drawStoryCard(result: ScoreResult, erg: Erg): Promise<HTML
   ctx.setLineDash([]);
   const user = polygon(cx, cy, R, result.axes);
   path(ctx, user);
-  ctx.fillStyle = 'rgba(251, 216, 91, 0.25)';
+  ctx.fillStyle = 'rgba(250, 219, 92, 0.25)';
   ctx.fill();
   ctx.strokeStyle = COLORS.yellow;
   ctx.lineWidth = 7;
@@ -142,7 +146,7 @@ export async function drawStoryCard(result: ScoreResult, erg: Erg): Promise<HTML
   ctx.font = `600 28px ${body}`;
   ctx.fillStyle = COLORS.muted;
   ctx.textAlign = 'center';
-  ctx.fillText(`Dashed teal: HYROX Open ready (${REFERENCE_SCORE})`, mid, 1415);
+  ctx.fillText(`Dashed teal: HYROX Open ready (${REFERENCE_SCORE})`, mid, 1420);
 
   // Biggest limiter
   const boxX = 90;
@@ -171,7 +175,7 @@ export async function drawStoryCard(result: ScoreResult, erg: Erg): Promise<HTML
   ctx.textAlign = 'center';
   ctx.fillStyle = COLORS.text;
   ctx.font = `700 38px ${body}`;
-  ctx.fillText('Find your score at hybridx.club/score', mid, 1670);
+  ctx.fillText('Find your score at hybridx.club/score', mid, 1650);
 
   return canvas;
 }

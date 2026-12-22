@@ -102,4 +102,14 @@ describe('the Hybrid Score page', () => {
     for (const href of ['/privacy-policy', '/terms', '/contact']) expect(src).toContain(`href="${href}"`);
     expect(src).toContain('<main id="main-content" tabIndex={-1}');
   });
+  it('wears the brand: the site logo, the site yellow, a card of its own for link previews', () => {
+    // The brief's draft used #fbd85b and a typed wordmark; the site's yellow is #fadb5c (globals.css --accent).
+    const files = ['src/app/score/page.tsx', 'src/components/score/HybridScoreTool.tsx', 'src/components/score/SpiderChart.tsx', 'src/components/score/radar.ts', 'src/components/score/story-card.ts'];
+    for (const f of files) expect(read(f), f).not.toMatch(/#fbd85b/i);
+    expect(read('src/components/score/radar.ts')).toContain("yellow: '#fadb5c'");
+    expect(src).toContain('/score/hybridx-logo-white.png');
+    expect(read('src/components/score/story-card.ts')).toContain('/score/hybridx-logo-white.png');
+    expect(src).toContain("image: '/score/og-image.png'");
+    for (const f of ['public/score/hybridx-logo-white.png', 'public/score/og-image.png']) expect(() => read(f), f).not.toThrow();
+  });
 });
