@@ -26,13 +26,14 @@ export const PAGE_INFO: Record<string, { title: string; about: string }> = {
   '/guides': { title: 'Guides', about: 'Short answers to single HYROX and hybrid training questions, each reviewed by HybridX trainer Jon Lee' },
   '/guides/how-we-write': { title: 'How Our Guides Are Written', about: 'How articles are drafted, checked and approved' },
   '/app': { title: 'The HybridX App', about: `Web coaching app: daily workouts, programme library, logging, Edge Coach; ${appPrice()}` },
-  '/una': { title: 'The X Family for UNA Watch', about: 'Seven connected HybridX apps for UNA Watch, and the Hybrid Clock watch face' },
+  '/una': { title: 'The X Family for UNA Watch', about: 'Seven connected HybridX apps for UNA Watch, X Energy, and the Hybrid Clock watch face' },
   '/training': { title: 'X Training for UNA Watch', about: '10K, Half Marathon and 8-week VO2max plans on UNA Watch' },
   '/race': { title: 'HybridX Race for UNA Watch', about: 'HYROX-format race and sim timer' },
   '/streak': { title: 'HybridX Streak for UNA Watch', about: 'Weekly training streak and Training Load dashboard' },
   '/trail': { title: 'HybridX Trail for UNA Watch', about: 'GPX breadcrumb navigation' },
   '/weigh-in': { title: 'X Weigh-in for UNA Watch', about: 'Private weight trend tracker' },
   '/trail-quest': { title: 'Trail Quest for UNA Watch', about: 'A trail-running game' },
+  '/una/x-energy': { title: 'X Energy for UNA Watch', about: 'An Energy score from 0 to 100, sleep and nap tracking and morning readiness, and how each is worked out' },
   '/una/nerdy-bits': { title: 'X Family Sports Science', about: 'The methods behind the numbers: Edwards load, Banister form, ACSM VO2max, Daniels-Gilbert paces' },
   '/books': { title: 'Training Books', about: 'Paperbacks on Amazon: three 12-week HYROX plans, 45 advanced workouts, ATHX 2027 (men and women), a 16-week ultra plan' },
   '/store': { title: 'Apparel & Gear', about: 'HybridX apparel through the online store' },
@@ -139,7 +140,9 @@ ${ATHLETES.wording}.
   X Run, X Trail (GPX breadcrumb navigation), X Ride, X Workout and X Streak (the weekly streak
   and Banister fitness, fatigue and form dashboard). Hybrid Clock is the family's watch face: the
   training week round the rim, today's X Training session, form from X Streak and the VO2max
-  estimate from X Run. X Weigh-in and Trail Quest are separate
+  estimate from X Run. X Energy (${SITE}/una/x-energy) tracks sleep, naps and heart rate all day and
+  gives an Energy score from 0 to 100 and a readiness score each morning; it is a wellness app, not
+  a medical device. X Weigh-in and Trail Quest are separate
   companion apps. Each activity app writes one line of numbers to a shared folder on the watch
   when a session is saved and X Streak reads them all; no account or server is involved.
 - Methods: ACSM running equation and heart-rate reserve for the VO2max estimate, Tanaka et al.

@@ -1,0 +1,87 @@
+.showcase {
+  display: grid;
+  grid-template-columns: minmax(0, 270px) minmax(0, 1fr);
+  gap: clamp(24px, 5vw, 64px);
+  align-items: center;
+}
+
+.watch {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 860 / 1185;
+}
+
+/* The screen's place in the 860 x 1185 watch render, as on /training. */
+.screen {
+  position: absolute;
+  left: 17.44%;
+  top: 27.19%;
+  width: 65.03%;
+  height: auto;
+  aspect-ratio: 1;
+  clip-path: circle(50%);
+}
+
+.render {
+  object-fit: contain;
+  filter: drop-shadow(0 18px 28px rgba(14, 19, 22, 0.24));
+}
+
+.list {
+  display: grid;
+  gap: 10px;
+}
+
+.item {
+  appearance: none;
+  display: grid;
+  gap: 3px;
+  padding: 14px 18px;
+  text-align: left;
+  font: inherit;
+  color: #334149;
+  background: #ffffff;
+  border: 1.5px solid rgba(14, 19, 22, 0.12);
+  border-radius: 14px;
+  cursor: pointer;
+}
+
+.item strong {
+  font-family: var(--font-una-text), sans-serif;
+  font-size: 1.08rem;
+  color: #0e1316;
+}
+
+.item span {
+  font-size: 14.5px;
+  line-height: 1.45;
+}
+
+.item:hover {
+  border-color: #3f6212;
+}
+
+.item[aria-pressed='true'] {
+  border-color: #3f6212;
+  box-shadow: inset 5px 0 0 #a3e635;
+}
+
+@media (max-width: 700px) {
+  .showcase {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+  }
+
+  .watch {
+    width: 180px;
+    margin: 0 auto;
+  }
+
+  .item {
+    padding: 11px 15px;
+  }
+
+  .item span {
+    font-size: 14px;
+  }
+}

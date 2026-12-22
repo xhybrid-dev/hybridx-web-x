@@ -369,6 +369,25 @@
   color: var(--ink-muted);
 }
 
+/* ── X Energy ─────────────────────────────────────────────────────────── */
+.bandEnergy {
+  padding: clamp(36px, 7.5vw, 96px) 0;
+  background: #f1f9e0;
+  border-top: 1px solid rgba(63, 98, 18, 0.16);
+  scroll-margin-top: 72px;
+}
+
+.energyHead {
+  max-width: 760px;
+  margin-bottom: clamp(18px, 4vw, 36px);
+  display: grid;
+  gap: 10px;
+}
+
+.energyCta {
+  margin-top: clamp(16px, 3vw, 28px);
+}
+
 /* ── Hybrid Clock: the face, in a night band of its own ───────────────── */
 .bandNight {
   position: relative;

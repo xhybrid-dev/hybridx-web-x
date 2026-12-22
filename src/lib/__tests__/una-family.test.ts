@@ -155,10 +155,10 @@ describe('X family inventory & domain structure', () => {
     }
   });
 
-  it('defines 3 connected Glances, 3 valid 7-day Athlete Weeks, >= 2 standalone apps, and 8 LINE_FIELDS', () => {
-    expect(GLANCES).toHaveLength(3);
-    expect(new Set(GLANCES.map((g) => g.slug)).size).toBe(3);
-    expect(GLANCES.map((g) => g.slug)).toEqual(['streak-glance', 'run-glance', 'training-glance']);
+  it('defines 4 Glances, 3 valid 7-day Athlete Weeks, >= 2 standalone apps, and 8 LINE_FIELDS', () => {
+    expect(GLANCES).toHaveLength(4);
+    expect(new Set(GLANCES.map((g) => g.slug)).size).toBe(4);
+    expect(GLANCES.map((g) => g.slug)).toEqual(['streak-glance', 'run-glance', 'training-glance', 'energy-glance']);
     for (const g of GLANCES) {
       expect(g.headline.trim().length).toBeGreaterThan(0);
       expect(g.detail.trim().length).toBeGreaterThan(0);
@@ -208,7 +208,7 @@ describe('X family inventory & domain structure', () => {
 });
 
 describe('On-disk PNG assets & IHDR integrity', () => {
-  it('verifies all 7 app icons and 3 glance icons are valid 256x256 PNGs', () => {
+  it('verifies all 7 app icons and 4 glance icons are valid 256x256 PNGs', () => {
     for (const app of APPS) {
       expect(readPngDimensions(app.icon), app.icon).toEqual({ width: 256, height: 256 });
     }
@@ -238,7 +238,7 @@ describe('On-disk PNG assets & IHDR integrity', () => {
     expect(totalScreens).toBe(45);
   });
 
-  it('verifies all 9 glance preview strips are valid PNGs within watch strip bounds', () => {
+  it('verifies all 12 glance preview strips are valid PNGs within watch strip bounds', () => {
     let totalPreviews = 0;
     for (const glance of GLANCES) {
       for (const preview of glance.previews) {
@@ -250,7 +250,7 @@ describe('On-disk PNG assets & IHDR integrity', () => {
         totalPreviews += 1;
       }
     }
-    expect(totalPreviews).toBe(9);
+    expect(totalPreviews).toBe(12);
   });
 
   it('verifies all three UNA Watch hardware renders are valid 860x1185 PNGs', () => {

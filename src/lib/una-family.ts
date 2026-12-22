@@ -1183,6 +1183,19 @@ export const GLANCES: GlanceSpec[] = [
       { file: '/una/screens/training/glance-done.png', label: 'Done' },
     ],
   },
+  {
+    slug: 'energy-glance',
+    name: 'X Energy Glance',
+    icon: icon('energy-glance'),
+    headline: 'Your Energy now, and the Energy you woke with.',
+    detail:
+      'Shows Energy from 0 to 100 with a bar. Until noon it also shows how long you slept and this morning’s readiness. Needs X Energy.',
+    previews: [
+      { file: '/una/screens/energy/glance-morning.png', label: 'Morning' },
+      { file: '/una/screens/energy/glance-afternoon.png', label: 'Afternoon' },
+      { file: '/una/screens/energy/glance-learning.png', label: 'First nights' },
+    ],
+  },
 ];
 
 export const STANDALONE_APPS: StandaloneApp[] = [

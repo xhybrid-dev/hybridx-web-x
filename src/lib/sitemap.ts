@@ -236,6 +236,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.75,
     },
     {
+      // X Energy: Energy, sleep and readiness.
+      url: `${baseUrl}/una/x-energy`,
+      changeFrequency: 'monthly' as const,
+      priority: 0.75,
+    },
+    {
       url: `${baseUrl}/una/nerdy-bits`,
       changeFrequency: 'monthly' as const,
       priority: 0.7,

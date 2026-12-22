@@ -7,6 +7,7 @@ import HeroWatchTrio from '@/components/una/HeroWatchTrio';
 import FamilyExplorer from '@/components/una/FamilyExplorer';
 import EcosystemReel from '@/components/una/EcosystemReel';
 import GlancesShowcase from '@/components/una/GlancesShowcase';
+import EnergyShowcase from '@/components/una/EnergyShowcase';
 import HybridClockStage from '@/components/una/HybridClockStage';
 import SectionNav from '@/components/una/SectionNav';
 import {
@@ -17,18 +18,20 @@ import {
   TRAINING_MEDICAL_NOTICE,
   VO2_ESTIMATE_NOTICE,
 } from '@/lib/una-family';
+import { ENERGY_ICON, ENERGY_PATH, ENERGY_SUMMARY } from '@/lib/x-energy';
 import styles from './una.module.css';
 import ConsentSettingsButton from '@/components/consent/ConsentSettingsButton';
 
 import JsonLd from '@/components/JsonLd';
 /*
- * hybridx.club/una: the X family — seven connected HybridX apps and three
+ * hybridx.club/una: the X family — seven connected HybridX apps and four
  * live Glances for UNA Watch, united around X Streak as the central dashboard.
  *
  * Layout: the family has grown, so the page stays short by interaction rather
- * than by cutting content. Three bands: hero, one explorer for all seven apps
+ * than by cutting content. The bands: hero, one explorer for all seven apps
  * (diagram as selector, one panel, swipe rows on phones) with the 20-second
- * ecosystem reel beside its heading, then Hybrid Clock (the watch face, which
+ * ecosystem reel beside its heading, then X Energy (#energy: four screens and a
+ * link to /una/x-energy, which has the detail), then Hybrid Clock (the watch face, which
  * reads what the apps and X Streak leave on the watch: a night band of its
  * own, #face), then Glances and the watch. Old #ecosystem / #apps /
  * #x-training / #<slug> links still work (see family-hash.ts).
@@ -45,7 +48,7 @@ import JsonLd from '@/components/JsonLd';
 
 const URL_CANONICAL = `${HYBRIDX_URL}/una`;
 const TITLE = 'The X family — seven connected apps and a watch face for UNA Watch by HybridX';
-const DESCRIPTION = 'The X family for UNA Watch: X Training, Race, Run, Trail, Ride, Workout and Streak feed one dashboard, and the Hybrid Clock face shows your week round the time.';
+const DESCRIPTION = 'The X family for UNA Watch: X Training, Race, Run, Trail, Ride, Workout and Streak share one dashboard, with X Energy for sleep and readiness and the Hybrid Clock face.';
 
 export const metadata: Metadata = {
   title: { absolute: TITLE },
@@ -61,6 +64,8 @@ export const metadata: Metadata = {
     'x workout una watch',
     'x trail una watch',
     'x streak una watch',
+    'x energy una watch',
+    'una watch sleep tracking',
     'una watch face',
     'hybrid clock watch face',
     'hybridx race',
@@ -92,6 +97,7 @@ const listSchema = {
   url: URL_CANONICAL,
   itemListElement: [
     ...APPS.map((a) => ({ name: a.name, description: a.summary, anchor: a.slug })),
+    { name: 'X Energy', description: ENERGY_SUMMARY, anchor: 'energy' },
     { name: HYBRID_CLOCK.name, description: HYBRID_CLOCK.summary, anchor: 'face' },
   ].map((a, i) => ({
     '@type': 'ListItem',
@@ -147,15 +153,16 @@ export default function UnaFamilyPage() {
                 <strong>X Ride</strong>, <strong>X Workout</strong> and <strong>X Streak</strong>. Train in
                 the app built for today’s session; every workout flows into one honest dashboard of your
                 weekly habit, training load and form, and now onto your watch face with{' '}
-                <strong>Hybrid Clock</strong>.
+                <strong>Hybrid Clock</strong>. <strong>X Energy</strong> tracks your sleep and gives you an Energy score
+                through the day.
               </p>
 
               <div className={styles.ctaRow}>
                 <a href="#family" className={styles.btnPrimary}>
                   Explore the apps <span aria-hidden="true">↓</span>
                 </a>
-                <a href="#face" className={styles.btnSecondary}>
-                  New: Hybrid Clock
+                <a href="#energy" className={styles.btnSecondary}>
+                  New: X Energy
                 </a>
                 <Link href="/una/nerdy-bits" className={styles.textLink}>
                   The sports science <span aria-hidden="true">→</span>
@@ -203,6 +210,29 @@ export default function UnaFamilyPage() {
               <EcosystemReel />
             </div>
             <FamilyExplorer />
+          </div>
+        </section>
+
+        {/* X Energy: runs all day beside the session apps; the detail is on its own page */}
+        <section id="energy" className={styles.bandEnergy} aria-labelledby="energy-heading">
+          <span id="x-energy" aria-hidden="true" />
+          <div className={styles.container}>
+            <div className={styles.energyHead}>
+              <Image src={ENERGY_ICON} alt="" width={72} height={72} unoptimized loading="lazy" />
+              <h2 id="energy-heading" className={styles.h2}>
+                X Energy
+              </h2>
+              <p className={styles.sectionLead}>
+                {ENERGY_SUMMARY} It runs in the background, so you don’t need to start or stop it. X Streak and
+                Hybrid Clock can show your Energy too.
+              </p>
+            </div>
+            <EnergyShowcase />
+            <div className={`${styles.ctaRow} ${styles.energyCta}`}>
+              <Link href={ENERGY_PATH} className={styles.btnPrimary}>
+                How X Energy works <span aria-hidden="true">→</span>
+              </Link>
+            </div>
           </div>
         </section>
 
@@ -292,7 +322,7 @@ export default function UnaFamilyPage() {
                 Everything that matters, one glance away.
               </h2>
               <p className={styles.sectionLead}>
-                Three Glances stay up to date on their own. Swipe through them and tap a state to see what
+                Four Glances stay up to date on their own. Swipe through them and tap a state to see what
                 shows before you open an app.
               </p>
             </div>
@@ -369,6 +399,7 @@ export default function UnaFamilyPage() {
           </div>
           <nav className={styles.footerNav} aria-label="Footer navigation">
             <Link href="/una/nerdy-bits">The nerdy bits</Link>
+            <Link href={ENERGY_PATH}>X Energy</Link>
             <Link href="/training">X Training</Link>
             <Link href="/race">HybridX Race</Link>
             <Link href="/streak">X Streak</Link>

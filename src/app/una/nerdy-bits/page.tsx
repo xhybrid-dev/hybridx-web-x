@@ -237,7 +237,8 @@ export default function NerdyBitsPage() {
             <ul className={styles.rules}>
               <li>
                 <b>Published methods only.</b> Every figure the family shows comes from a method in
-                the literature, cited below. Where a threshold is our own choice, it says so.
+                the literature, cited below. Where a threshold is our own choice, it says so. The exception is X Energy, whose scores are our own; they are
+                explained on <Link href="/una/x-energy">its own page</Link>.
               </li>
               <li>
                 <b>Done on the watch.</b> No phone, no server. The sums run natively on your wrist,
