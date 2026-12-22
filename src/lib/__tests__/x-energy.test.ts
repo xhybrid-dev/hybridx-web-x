@@ -10,7 +10,9 @@ import {
   ENERGY_SCREENS,
   EXAMPLE_NIGHT,
   readiness,
+  ENERGY_PATH,
 } from '@/lib/x-energy';
+import { NODES } from '@/lib/una-ecosystem';
 
 const ROOT = path.resolve(__dirname, '../../..');
 const read = (f: string) => readFileSync(path.join(ROOT, f), 'utf8');
@@ -55,11 +57,9 @@ describe('the X Energy pages', () => {
     }
   });
 
-  it('is a section of /una, in its header, and links to the detail', () => {
-    expect(una).toContain('id="energy"');
-    expect(una).toContain('id="x-energy"');
-    expect(una).toContain('href={ENERGY_PATH}');
-    expect(read('src/components/una/SectionNav.tsx')).toContain("id: 'energy'");
+  it('is on the map on /una, and its own page is one click away', () => {
+    expect(una).toContain('<EcosystemMap');
+    expect(NODES.energy.href).toBe(ENERGY_PATH);
   });
 
   it('keeps to the store listing: no stress, no rival’s name, no version, and it says it is not medical', () => {

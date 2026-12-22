@@ -26,7 +26,7 @@ export const PAGE_INFO: Record<string, { title: string; about: string }> = {
   '/guides': { title: 'Guides', about: 'Short answers to single HYROX and hybrid training questions, each reviewed by HybridX trainer Jon Lee' },
   '/guides/how-we-write': { title: 'How Our Guides Are Written', about: 'How articles are drafted, checked and approved' },
   '/app': { title: 'The HybridX App', about: `Web coaching app: daily workouts, programme library, logging, Edge Coach; ${appPrice()}` },
-  '/una': { title: 'The X Family for UNA Watch', about: 'Seven connected HybridX apps for UNA Watch, X Energy, and the Hybrid Clock watch face' },
+  '/una': { title: 'The X Family for UNA Watch', about: 'How the nine HybridX apps for UNA Watch connect, and what they share with each other' },
   '/training': { title: 'X Training for UNA Watch', about: '10K, Half Marathon and 8-week VO2max plans on UNA Watch' },
   '/race': { title: 'HybridX Race for UNA Watch', about: 'HYROX-format race and sim timer' },
   '/streak': { title: 'HybridX Streak for UNA Watch', about: 'Weekly training streak and Training Load dashboard' },
@@ -34,6 +34,11 @@ export const PAGE_INFO: Record<string, { title: string; about: string }> = {
   '/weigh-in': { title: 'X Weigh-in for UNA Watch', about: 'Private weight trend tracker' },
   '/trail-quest': { title: 'Trail Quest for UNA Watch', about: 'A trail-running game' },
   '/una/x-energy': { title: 'X Energy for UNA Watch', about: 'An Energy score from 0 to 100, sleep and nap tracking and morning readiness, and how each is worked out' },
+  '/una/x-run': { title: 'X Run for UNA Watch', about: 'Outdoor and treadmill running with best splits and a VO2max estimate' },
+  '/una/x-ride': { title: 'X Ride for UNA Watch', about: 'Outdoor rides with auto-pause and laps, and indoor trainer intervals' },
+  '/una/x-workout': { title: 'X Workout for UNA Watch', about: 'Eight gym timers, from strength sets to HYROX-style circuits' },
+  '/una/hybrid-clock': { title: 'Hybrid Clock for UNA Watch', about: 'A watch face with your training week, planned session, form and VO2max estimate' },
+  '/una/glances': { title: 'X App Glances for UNA Watch', about: 'Four Glances that show the X apps\' main figures without opening an app' },
   '/una/nerdy-bits': { title: 'X Family Sports Science', about: 'The methods behind the numbers: Edwards load, Banister form, ACSM VO2max, Daniels-Gilbert paces' },
   '/books': { title: 'Training Books', about: 'Paperbacks on Amazon: three 12-week HYROX plans, 45 advanced workouts, ATHX 2027 (men and women), a 16-week ultra plan' },
   '/store': { title: 'Apparel & Gear', about: 'HybridX apparel through the online store' },
@@ -137,9 +142,9 @@ ${ATHLETES.wording}.
 - URL: ${SITE}/una (method and references: ${SITE}/una/nerdy-bits)
 - Seven linked HybridX apps for UNA Watch, the modular GPS sports watch: X Training (adaptive
   10K, Half Marathon and 8-week VO2max plans), HybridX Race (HYROX-format race and sim timer),
-  X Run, X Trail (GPX breadcrumb navigation), X Ride, X Workout and X Streak (the weekly streak
-  and Banister fitness, fatigue and form dashboard). Hybrid Clock is the family's watch face: the
-  training week round the rim, today's X Training session, form from X Streak and the VO2max
+  X Run (${SITE}/una/x-run), X Trail (GPX breadcrumb navigation), X Ride (${SITE}/una/x-ride), X Workout (${SITE}/una/x-workout) and X Streak (the weekly streak
+  and Banister fitness, fatigue and form dashboard). Hybrid Clock (${SITE}/una/hybrid-clock) is the family's watch face: the
+  training week around the edge, today's X Training session, form from X Streak and the VO2max
   estimate from X Run. X Energy (${SITE}/una/x-energy) tracks sleep, naps and heart rate all day and
   gives an Energy score from 0 to 100 and a readiness score each morning; it is a wellness app, not
   a medical device. X Weigh-in and Trail Quest are separate

@@ -1,5 +1,5 @@
 /*
- * X Energy for UNA Watch: the facts and the sums behind /una#energy and
+ * X Energy for UNA Watch: the facts and the sums behind
  * /una/x-energy. Checked against x-energy/ in xhybrid-dev/una-hyrox: the store
  * listing (docs/store/LISTING.md), Energy.hpp, Morning.cpp, Sleep.hpp, Day.hpp
  * and HeartPlan.hpp. x-energy.test.ts pins the sums to the app's own output.
@@ -141,12 +141,7 @@ export const ENERGY_SCREENS: EnergyScreen[] = [
   },
 ];
 
-/** The four shown on /una. */
-export const ENERGY_PICKS = ENERGY_SCREENS.slice(0, 4);
-
 export const ENERGY_CLOCK_SCREEN = shot('clock-morning');
 export const ENERGY_ICON = '/una/icons/energy.png';
 export const ENERGY_PATH = '/una/x-energy';
-export const ENERGY_SUMMARY =
-  'X Energy tracks your sleep, naps and heart rate on UNA Watch, and turns them into an Energy score from 0 to 100 and a readiness score each morning.';
 export const WELLNESS_NOTICE = 'X Energy is a wellness app, not a medical device.';

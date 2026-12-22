@@ -241,6 +241,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: 'monthly' as const,
       priority: 0.75,
     },
+    ...['x-run', 'x-ride', 'x-workout', 'hybrid-clock', 'glances'].map((page) => ({
+      url: `${baseUrl}/una/${page}`,
+      changeFrequency: 'monthly' as const,
+      priority: 0.7,
+    })),
     {
       url: `${baseUrl}/una/nerdy-bits`,
       changeFrequency: 'monthly' as const,

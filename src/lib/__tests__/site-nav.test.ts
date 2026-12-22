@@ -20,7 +20,7 @@ import { APP_LOGIN_URL } from '@/lib/app-links';
 const ROOT = process.cwd();
 
 /** The UNA Watch pages: reached from /una and from each other through the UNA apps' own chrome. */
-const UNA_PAGES = ['/race', '/streak', '/trail', '/weigh-in', '/trail-quest', '/una/nerdy-bits', '/una/x-energy'];
+const UNA_PAGES = ['/race', '/streak', '/trail', '/weigh-in', '/trail-quest', '/una/nerdy-bits', '/una/x-energy', '/una/x-run', '/una/x-ride', '/una/x-workout', '/una/hybrid-clock', '/una/glances'];
 
 /** The older single-purpose calculators sit one click down, on the three category hubs that are in the menus. */
 const HUB_PAGES = ['src/app/calculators/running/page.tsx', 'src/app/calculators/strength/page.tsx', 'src/app/calculators/general-health/page.tsx'];
@@ -61,6 +61,7 @@ describe('the navigation', () => {
       ...walk(join(ROOT, 'src/components/una')),
       join(ROOT, 'src/app/una/page.tsx'),
       join(ROOT, 'src/lib/una-family.ts'),
+      join(ROOT, 'src/lib/una-ecosystem.ts'),
     ].filter((f) => /\.(tsx?|ts)$/.test(f));
     const text = files.map((f) => readFileSync(f, 'utf8')).join('\n');
     for (const page of UNA_PAGES) expect(text, page).toContain(page);

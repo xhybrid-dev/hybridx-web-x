@@ -1,3 +1,4 @@
+import { nodeFromHash } from '@/components/una/family-hash';
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -481,11 +482,9 @@ describe('Hybrid Clock, the watch face', () => {
     expect(strings.filter((s) => /VO2max/.test(s) && !/estimate|X Run/.test(s))).toEqual([]);
   });
 
-  it('is reachable at /una#face and #hybrid-clock, and in the header', () => {
-    const page = readFileSync(path.resolve(__dirname, '../../app/una/page.tsx'), 'utf8');
-    expect(page).toContain('id="face"');
-    expect(page).toContain('id="hybrid-clock"');
-    const nav = readFileSync(path.resolve(__dirname, '../../components/una/SectionNav.tsx'), 'utf8');
-    expect(nav).toContain("id: 'face'");
+  it('has its own page, and old /una#face and #hybrid-clock links choose it on the map', () => {
+    expect(readFileSync(path.resolve(__dirname, '../../app/una/hybrid-clock/page.tsx'), 'utf8')).toContain('<HybridClockStage');
+    expect(nodeFromHash('#face')).toBe('clock');
+    expect(nodeFromHash('#hybrid-clock')).toBe('clock');
   });
 });

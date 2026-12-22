@@ -1,10 +1,12 @@
-/* /una/x-energy: X Energy's lime on night black, on the /una pages' light ground. */
+/* The pages one click below /una (DetailShell). X Energy's lime on night black by default; an app page passes its own colours. */
 .page {
   --ink: #0e1316;
   --muted: #334149;
   --night: #0f1311;
   --lime: #a3e635;
   --lime-ink: #3f6212;
+  --soft: #f6f9f0;
+  --pad: clamp(16px, 4vw, 44px);
   --border: rgba(14, 19, 22, 0.12);
 
   isolation: isolate;
@@ -62,7 +64,7 @@
 .container {
   max-width: 1120px;
   margin: 0 auto;
-  padding: 0 clamp(16px, 4vw, 44px);
+  padding: 0 var(--pad);
 }
 
 .header {
@@ -203,7 +205,7 @@
 }
 
 .bandSoft {
-  background: #f6f9f0;
+  background: var(--soft);
 }
 
 .bandDark {
@@ -338,6 +340,37 @@
   background: #f1f9e0;
   font-size: 14.5px;
   color: var(--ink);
+}
+
+.worksWith div {
+  padding: 10px 0;
+  border-top: 1px solid var(--border);
+}
+
+.worksWith dt {
+  font-weight: 600;
+}
+
+.worksWith dd {
+  font-size: 14.5px;
+  color: var(--muted);
+}
+
+h1.pageTitle {
+  margin: 0;
+  font-family: var(--font-una-text), sans-serif;
+  font-size: clamp(2.2rem, 5vw, 3.4rem);
+  font-weight: 700;
+  line-height: 1.05;
+}
+
+/* Hybrid Clock's stage is drawn for a black ground. */
+.stage {
+  padding-top: 32px;
+}
+
+.sectionGap {
+  padding-top: 28px;
 }
 
 .note {

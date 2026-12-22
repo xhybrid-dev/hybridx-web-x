@@ -81,7 +81,7 @@ describe('the running plan page', () => {
 });
 
 describe('the X family pages', () => {
-  it.each(['src/app/una/page.tsx', 'src/app/training/page.tsx', 'src/app/una/nerdy-bits/page.tsx', 'src/app/una/x-energy/page.tsx', 'src/components/una-app/Chrome.tsx'])(
+  it.each(['src/app/una/page.tsx', 'src/app/training/page.tsx', 'src/app/una/nerdy-bits/page.tsx', 'src/components/una/DetailShell.tsx', 'src/components/una-app/Chrome.tsx'])(
     '%s has terms, contact and a way to change the cookie choice in its footer',
     (file) => {
       const src = read(file);

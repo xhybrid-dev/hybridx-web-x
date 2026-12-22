@@ -1,27 +1,8 @@
-/*
- * The 20-second ecosystem reel: a dark 9:16 story card on /una's light page.
- * Uses the page's tokens (--obsidian, --yellow).
- *
- * Wide screens and reduced motion: the stage and the pin add no boxes, so the
- * card is a plain grid item of the family intro.
- *
- * Phones, motion allowed: the stage is tall and the pin sticks under the
- * header for the whole of it. EcosystemReel.tsx writes --zoom (0 to 1) and
- * --hdr as the page scrolls; the card's width runs from --w0 to --w1 with it.
- * The part of the stage after the zoom has finished is the hold: --hold of
- * scrolling with the video pinned at full width before the page moves on.
- */
-
-.stage,
-.pin {
-  display: contents;
-}
+/* The 20-second ecosystem reel: a dark 9:16 card in /una's hero.
+ * Uses the page's tokens (--obsidian, --yellow). */
 
 .reel {
-  /* Card at rest, and the zoomed size: the full screen width, unless the
-     screen is too short to show the whole 9:16 frame under the header. */
   --w0: clamp(200px, 58vw, 248px);
-  --w1: min(100vw, calc((100svh - var(--hdr, 58px)) * 9 / 16));
   margin: 0;
   width: var(--w0);
   justify-self: center;
@@ -30,15 +11,13 @@
 .frame {
   position: relative;
   aspect-ratio: 9 / 16;
-  border-radius: calc(22px * (1 - var(--zoom, 0)));
+  border-radius: 22px;
   overflow: hidden;
   background: var(--obsidian, #0b0d0f);
-  /* The hairline, the yellow ring and the drop shadow fade out as it goes
-     full width, so it ends as a clean full-bleed video. */
   box-shadow:
-    0 34px 60px -32px rgba(11, 13, 15, calc(0.55 * (1 - var(--zoom, 0)))),
-    0 0 0 1px rgba(14, 19, 22, calc(0.14 * (1 - var(--zoom, 0)))),
-    0 0 0 6px rgba(250, 219, 92, calc(0.16 * (1 - var(--zoom, 0))));
+    0 34px 60px -32px rgba(11, 13, 15, 0.55),
+    0 0 0 1px rgba(14, 19, 22, 0.14),
+    0 0 0 6px rgba(250, 219, 92, 0.16);
 }
 
 .video {
@@ -84,12 +63,10 @@
   fill: currentColor;
 }
 
-/* Wider screens: the centrepiece of the family section, centred under its
-   heading and a good deal larger, on a soft glow in the page's yellow. The
-   phone zoom below never applies here. */
+/* Wider screens: larger, on a soft glow in the page's yellow. */
 @media (min-width: 760px) {
   .reel {
-    --w0: clamp(300px, 27vw, 360px);
+    --w0: clamp(240px, 22vw, 290px);
     position: relative;
     isolation: isolate;
   }
@@ -98,35 +75,9 @@
     content: '';
     position: absolute;
     z-index: -1;
-    inset: -8% -120%;
+    inset: -8% -60%;
     background: radial-gradient(closest-side, rgba(250, 219, 92, 0.22), rgba(250, 219, 92, 0) 72%);
     pointer-events: none;
-  }
-}
-
-/* Keep this query in step with PHONE and REDUCED in EcosystemReel.tsx. */
-@media (max-width: 759px) and (prefers-reduced-motion: no-preference) {
-  .stage {
-    display: block;
-    --hdr: 58px;
-    --hold: 80svh;
-    --zoom: 0;
-    height: calc(100svh - var(--hdr) + var(--hold));
-  }
-
-  .pin {
-    position: sticky;
-    top: var(--hdr);
-    height: calc(100svh - var(--hdr));
-    display: grid;
-    /* minmax(0, 1fr) keeps the track the width of the column, so the card,
-       once wider than it, overflows evenly to both screen edges. */
-    grid-template-columns: minmax(0, 1fr);
-    place-items: center;
-  }
-
-  .reel {
-    width: calc(var(--w0) + (var(--w1) - var(--w0)) * var(--zoom));
   }
 }
 

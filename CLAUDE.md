@@ -482,21 +482,20 @@ the wire format between this site and `hyroxedgeai`, it belongs in
 `/una` is the sales page for the seven linked UNA Watch apps; `/una/nerdy-bits`
 is the method and its references. The apps live in `xhybrid-dev/una-hyrox`.
 
-- **`/una` stays short by interaction, not by cutting the family** (Jon,
-  20 November 2026: the ecosystem has grown and is shown off on one page; the
-  earlier "clean, no long scroll" brief of 10 November still holds for length).
-  The bands: hero, one `FamilyExplorer` for all seven apps (the diagram is the
-  selector, one panel below it, inner tabs for plans / dashboard / features /
-  family links), then X Energy (`#energy`), Hybrid Clock, the Glances and the watch. Anything long is a scroll-snap
-  swipe row on phones, never a stack. Check a change at 375 px before 1280 px,
-  and keep every panel in the DOM (`hidden`, not unmounted) so the copy stays
-  readable to crawlers. `/una#<slug>`, `#x-training`, `#ecosystem` and `#apps`
-  must keep working (`family-hash.ts`, pinned by `una-family-hash.test.ts`).
-  Anything about *how* it works still goes on the nerdy page.
+- **`/una` is about how the apps fit together, nothing else** (Jon, 22 December 2026: the page was
+  cluttered; show the grouping and the links between apps, and put specifics a click deeper). The
+  bands: hero with the reel, the map (`EcosystemMap`: four groups, choose an app to see what it shares
+  and uses), four moments on the watch, then links. Features, screens and plans go on the app's own
+  page: `/training`, `/race`, `/trail`, `/streak`, and `/una/x-run`, `/x-ride`, `/x-workout`,
+  `/x-energy`, `/hybrid-clock` and `/glances` (all in `DetailShell`). Don't put them back on `/una`.
+  - **Every link between apps is written once, in `src/lib/una-ecosystem.ts`,** and shows on both ends
+    and on the detail pages. Check a new one against the watch repo first.
+  - Copy is plain: say what it does, no slogans. Check 375 px before 1280 px. Keep every panel in the
+    DOM (`hidden`). Old `/una#<app>` links choose that app on the map (`family-hash.ts`).
 - **Say "Free on UNA Watch", not "100% free"** (`FREE_ON_WATCH_LINE`). The apps
   cost nothing once you own the watch; a bare "free" beside a hardware link
   reads as the watch being free.
-- **X Energy (`/una#energy`, detail on `/una/x-energy`)** is not one of the seven: it runs all day and
+- **X Energy (`/una/x-energy`)** is not one of the seven: it runs all day and
   records no sessions. Its facts and sums are in `src/lib/x-energy.ts`, and `x-energy.test.ts` pins them
   to the watch's own output (readiness 57 on the night in the screenshots). Change a rate or a weight there
   when the watch changes. Its listing's rules hold: no sleep stages, no stress claims, nothing diagnosed, no
