@@ -16,6 +16,7 @@ const SITE = 'https://hybridx.club';
 export const PAGE_INFO: Record<string, { title: string; about: string }> = {
   '/': { title: 'Home', about: 'Overview of the plans, app, books, tools and FAQ' },
   '/free-hyrox-plan': { title: 'Free 12-Week HYROX Plan', about: 'Enter a race date; a dated 12-week PDF plan and calendar file download in the browser' },
+  '/january-reset': { title: 'January Reset', about: 'A free 31-day plan for January 2027 with training, dinners and a journal, in a home version and a gym version; the link is sent by email' },
   '/how-to-train-for-hyrox': { title: 'How to Train for HYROX', about: 'Race format, training phases, compromised running, common mistakes, nutrition' },
   '/hyrox-training-plan': { title: '12-Week HYROX Plan Structure', about: 'The four phases of the free plan, RPE scaling and sample weeks' },
   '/hyrox-rule-changes-2026': { title: 'HYROX Rule Changes 2026/27', about: 'Every rule change by what it costs you, with a penalty calculator and a printable race day card' },

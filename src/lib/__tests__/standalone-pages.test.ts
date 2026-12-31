@@ -113,3 +113,40 @@ describe('the Hybrid Score page', () => {
     for (const f of ['public/score/hybridx-logo-white.png', 'public/score/og-image.png']) expect(() => read(f), f).not.toThrow();
   });
 });
+
+describe('the January Reset pages', () => {
+  const dir = 'src/components/january-reset';
+
+  it.each(['src/app/january-reset/page.tsx', 'src/app/january-reset/download/page.tsx'])('%s sits in the shared frame', (file) => {
+    expect(read(file)).toContain('<ResetFrame>');
+  });
+
+  it('has a bar and a wordmark back to the site, its legal links and the cookie choice', () => {
+    const frame = read(`${dir}/ResetFrame.tsx`);
+    expect(frame).toContain('<StandaloneBar />');
+    expect(frame).toContain('<ResetWordmark />');
+    expect(read(`${dir}/ResetWordmark.tsx`)).toMatch(/<Link href="\/" aria-label="HybridX home"/);
+    for (const file of [`${dir}/JanuaryReset.tsx`, 'src/app/january-reset/download/page.tsx']) expect(read(file), file).toContain('<ResetWordmark />');
+    expect(frame).toContain('<ConsentSettingsButton');
+    for (const href of ['/privacy-policy', '/terms', '/contact']) expect(frame).toContain(`href="${href}"`);
+    expect(frame).toContain('<main id="main-content" tabIndex={-1}');
+    expect(frame).toMatch(/<\/main>\s*<footer/);
+  });
+
+  it('has every preview image the page shows, and its card for link previews', () => {
+    const shown = [...read(`${dir}/content.ts`).matchAll(/'(\/january-reset\/[^']+\.webp)'/g)].map((m) => m[1]);
+    expect(shown).toHaveLength(6);
+    for (const f of [...shown, '/january-reset/share.png']) expect(() => read(`public${f}`), f).not.toThrow();
+    expect(read('src/app/january-reset/page.tsx')).toContain("image: '/january-reset/share.png'");
+  });
+
+  it('gives the choice in the form, so the email and the tag follow it', () => {
+    expect(read(`${dir}/JanuaryResetForm.tsx`)).toContain('<input type="hidden" name="version" value={version} />');
+  });
+
+  it('keeps the health answer as it was written', () => {
+    expect(read(`${dir}/JanuaryReset.tsx`)).toContain(
+      'It is written for healthy adults. Speak to your GP first if you have a heart condition, are pregnant or have recently had a baby, are recovering from an injury, or have a long-term condition.',
+    );
+  });
+});

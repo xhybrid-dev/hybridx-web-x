@@ -47,6 +47,7 @@ const NOINDEX = [
   '/hyrox-rule-changes-2026/confirm',
   '/hyrox-glasgow-2027/thanks',
   '/hyrox-glasgow-2027/sample',
+  '/january-reset/download',
 ];
 
 /**

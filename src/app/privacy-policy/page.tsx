@@ -59,7 +59,8 @@ export default function PrivacyPolicyPage() {
                     you can withdraw at any time with the unsubscribe link in each one, and our legitimate interest in delivering what
                     you asked for. Where a tool emails you your result (the week planner, the strength and engine test and the Hybrid Score),
                     the answers you entered go with your address so the link reopens your result; for the Hybrid Score we also keep your
-                    scores, archetype and biggest limiter with your sign-up, so any training emails you agree to can be about your weakest area. Training emails tell us whether they were opened and which links were clicked (section 8 explains
+                    scores, archetype and biggest limiter with your sign-up, so any training emails you agree to can be about your weakest area. For January Reset we also keep
+                    whether you chose the home or the gym version, so any training emails you agree to can match it. Training emails tell us whether they were opened and which links were clicked (section 8 explains
                     how), so that we send fewer emails nobody wants. A few downloads are sent only after you confirm your address with a button in an email, so that nobody can sign
                     you up but you. The free plan is built in your browser, but the race you chose, its date and how you chose it are stored with your sign-up, so the emails can count down to your race.
                   </li>

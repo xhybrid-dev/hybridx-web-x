@@ -32,6 +32,7 @@ export const PAGE_UPDATED: Readonly<Record<string, string>> = {
   '/calculators/strength-engine-test': '2026-12-15',
   '/score': '2026-12-21',
   '/free-hyrox-plan': '2026-12-31',
+  '/january-reset': '2026-12-31',
   '/build-a-bigger-engine': '2026-12-15',
   '/app': '2026-12-31',
   '/app-terms': '2026-12-31',

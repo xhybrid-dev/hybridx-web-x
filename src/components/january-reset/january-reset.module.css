@@ -1,0 +1,621 @@
+/*
+ * src/components/january-reset/january-reset.module.css
+ *
+ * January Reset's own look, taken from its PDFs: black with yellow bars for the
+ * home version, yellow with black bars for the gym version. A module rather
+ * than the site's tokens, because the page looks the same in light and dark
+ * mode. The theme is data-version on .theme; the sections below the hero are
+ * white in both.
+ */
+
+.page {
+  --black: #0a0a0a;
+  --yellow: #fadb5c;
+  --display: var(--font-space-grotesk), 'Space Grotesk', system-ui, sans-serif;
+  --body: var(--font-inter), Inter, system-ui, sans-serif;
+
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  background: #ffffff;
+  color: var(--black);
+  font: 400 17px/1.55 var(--body);
+}
+
+.main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+/* One blue for every focus ring: 3:1 or better on the black, the yellow, the white and the grey. */
+.page :focus-visible {
+  outline: 3px solid #1b6cff;
+  outline-offset: 3px;
+}
+
+.page h1,
+.page h2,
+.page h3 {
+  margin: 0;
+  font-family: var(--display);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.page h2 {
+  font-size: clamp(28px, 4.4vw, 42px);
+  line-height: 1.08;
+}
+
+.wrap {
+  width: 100%;
+  max-width: 1120px;
+  margin-inline: auto;
+  padding-inline: max(20px, 4vw);
+}
+
+/* ── Theme ─────────────────────────────────────────────────────────────── */
+
+.theme {
+  --bg: var(--black);
+  --ink: #ffffff;
+  --soft: #c9c9c9;
+  --bar: var(--yellow);
+  --pick: var(--yellow);
+  --pick-ink: var(--black);
+  --line: #8c8c8c;
+
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.theme[data-version='gym'] {
+  --bg: var(--yellow);
+  --ink: var(--black);
+  --soft: #3a3420;
+  --bar: var(--black);
+  --pick: var(--black);
+  --pick-ink: var(--yellow);
+  --line: #7d6712;
+}
+
+/* ── Hero ──────────────────────────────────────────────────────────────── */
+
+.hero {
+  position: relative;
+  flex: 1 0 auto;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--ink);
+  transition: background-color 0.35s, color 0.35s;
+}
+
+.heroGrid {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  gap: 0 56px;
+  padding-top: 24px;
+  padding-bottom: 150px;
+}
+
+.heroGrid > * {
+  min-width: 0;
+}
+
+.wordmark {
+  display: inline-block;
+  color: inherit;
+}
+
+.wordmark svg {
+  display: block;
+  width: auto;
+  height: 20px;
+}
+
+.wordmarkDot {
+  fill: var(--bar, var(--yellow));
+}
+
+.page .title {
+  margin: 34px 0 16px -0.04em;
+  font-size: clamp(60px, 11.5vw, 118px);
+  line-height: 0.92;
+  letter-spacing: -0.045em;
+}
+
+.sub {
+  max-width: 30em;
+  font-size: clamp(18px, 2vw, 21px);
+  line-height: 1.45;
+}
+
+.choice {
+  min-width: 0;
+  margin-top: 28px;
+}
+
+.choice legend {
+  margin-bottom: 12px;
+  font: 700 22px/1.2 var(--display);
+}
+
+.options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.option {
+  position: relative;
+  display: block;
+  cursor: pointer;
+}
+
+/* The radio covers its card, unseen; the card shows its state. */
+.option input {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.card {
+  position: relative;
+  display: block;
+  height: 100%;
+  padding: 16px 16px 18px;
+  border: 2px solid var(--line);
+  transition: border-color 0.2s, background-color 0.35s, color 0.35s;
+}
+
+.card b {
+  display: block;
+  padding-right: 32px;
+  font: 700 clamp(22px, 3vw, 28px) / 1.1 var(--display);
+}
+
+.card span {
+  display: block;
+  margin-top: 8px;
+  color: var(--soft);
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+.card::after {
+  content: '';
+  position: absolute;
+  top: 16px;
+  right: 14px;
+  width: 22px;
+  height: 22px;
+  border: 2px solid var(--line);
+  border-radius: 50%;
+}
+
+.option input:checked + .card {
+  border-color: var(--pick);
+  background: var(--pick);
+  color: var(--pick-ink);
+}
+
+.option input:checked + .card span {
+  color: inherit;
+}
+
+.option input:checked + .card::after {
+  border-color: var(--pick-ink);
+  background: radial-gradient(circle, var(--pick-ink) 0 5px, transparent 5.5px);
+}
+
+.option input:focus-visible + .card {
+  outline: 3px solid #1b6cff;
+  outline-offset: 3px;
+}
+
+.bars {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  align-items: flex-end;
+  gap: clamp(3px, 0.6vw, 9px);
+  height: 130px;
+  padding-inline: clamp(6px, 1vw, 14px);
+}
+
+.bars i {
+  flex: 1;
+  background: var(--bar);
+  transition: background-color 0.35s;
+}
+
+.shot {
+  display: none;
+}
+
+.shot img {
+  width: 100%;
+  height: auto;
+  box-shadow: 0 0 0 1px #00000022, 0 18px 50px #00000066;
+}
+
+/* ── Form and downloads ────────────────────────────────────────────────── */
+
+.get {
+  display: grid;
+  gap: 16px;
+  margin-top: 24px;
+}
+
+.honeypot {
+  position: absolute;
+  top: -9999px;
+  left: -9999px;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+
+.fieldLabel {
+  display: block;
+  margin-bottom: 6px;
+  font-weight: 600;
+}
+
+.email {
+  width: 100%;
+  min-height: 54px;
+  padding: 10px 14px;
+  border: 2px solid var(--ink);
+  border-radius: 0;
+  background: #ffffff;
+  color: var(--black);
+  font: 400 17px var(--body);
+}
+
+.error {
+  margin-top: 8px;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.optIn {
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+.optIn input {
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  accent-color: var(--pick);
+}
+
+.button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 60px;
+  padding: 10px 22px;
+  border: 0;
+  background: var(--ink);
+  color: var(--bg);
+  font: 700 19px/1.2 var(--display);
+  text-align: center;
+  cursor: pointer;
+  transition: background-color 0.35s, color 0.35s;
+}
+
+.button:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.button:disabled {
+  cursor: progress;
+  text-decoration: none;
+}
+
+.small {
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+.small a,
+.alt a,
+.other a {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.sentTitle {
+  font: 700 22px/1.2 var(--display);
+}
+
+.downloads {
+  display: grid;
+  gap: 8px;
+}
+
+.alt {
+  font-size: 16px;
+  text-align: center;
+}
+
+.alt a {
+  display: inline-block;
+  padding: 10px 0;
+}
+
+.altNote {
+  display: block;
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+/* ── The emailed download page ─────────────────────────────────────────── */
+
+.page .downloadTitle {
+  margin: 34px 0 16px -0.03em;
+  font-size: clamp(44px, 8vw, 84px);
+  line-height: 0.95;
+  letter-spacing: -0.04em;
+}
+
+.downloadColumn {
+  max-width: 592px;
+}
+
+.other {
+  margin-top: 28px;
+  font-size: 16px;
+  text-align: center;
+}
+
+.other a {
+  display: inline-block;
+  padding: 10px 0;
+}
+
+/* ── The white sections ────────────────────────────────────────────────── */
+
+.section {
+  padding-block: clamp(48px, 7vw, 88px);
+}
+
+.lead {
+  max-width: 38em;
+  margin-top: 12px;
+}
+
+.week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  margin-top: 28px;
+  border-top: 3px solid var(--black);
+}
+
+.week li {
+  padding: 12px 10px 12px 0;
+}
+
+.week b {
+  display: block;
+  font: 700 20px/1.2 var(--display);
+}
+
+.week span {
+  display: block;
+  margin-top: 4px;
+  font-size: 15px;
+  line-height: 1.35;
+}
+
+.fact {
+  margin-top: 20px;
+  font-weight: 600;
+}
+
+.look {
+  background: #f3f3f3;
+}
+
+.previews {
+  margin-top: 28px;
+}
+
+.previews ul {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.previews img {
+  width: 100%;
+  height: auto;
+  background: #ffffff;
+  box-shadow: 0 0 0 1px #00000014, 0 6px 18px #0000001a;
+}
+
+.previews h3 {
+  margin-top: 14px;
+  font-size: 20px;
+  line-height: 1.2;
+}
+
+.previews p {
+  margin-top: 4px;
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+.together {
+  background: var(--yellow);
+}
+
+.together > div {
+  display: grid;
+  gap: 16px 56px;
+}
+
+.together p {
+  font-size: 19px;
+  line-height: 1.5;
+}
+
+.faq {
+  margin-top: 24px;
+}
+
+.faq > div {
+  display: grid;
+  gap: 6px 40px;
+  padding: 18px 0 22px;
+  border-top: 2px solid var(--black);
+}
+
+.faq h3 {
+  font-size: 20px;
+  line-height: 1.25;
+}
+
+/* ── Footer ────────────────────────────────────────────────────────────── */
+
+.footer {
+  background: var(--black);
+  color: #ffffff;
+}
+
+.footer > div {
+  display: grid;
+  justify-items: start;
+  gap: 14px;
+  padding-block: 40px;
+}
+
+.footer p,
+.legal {
+  max-width: 60em;
+  color: #cfcfcf;
+  font-size: 15px;
+}
+
+.footer p a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.legal {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 22px;
+}
+
+.legal a,
+.legal button {
+  padding: 8px 0;
+}
+
+.legal a:hover,
+.legal button:hover {
+  color: #ffffff;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* ── Sizes ─────────────────────────────────────────────────────────────── */
+
+@media (max-width: 380px) {
+  .card {
+    padding: 13px;
+  }
+  .card span {
+    font-size: 14px;
+  }
+}
+
+@media (max-width: 760px) {
+  .week {
+    grid-template-columns: 1fr;
+  }
+  .week li {
+    display: grid;
+    grid-template-columns: 70px 1fr;
+    align-items: baseline;
+    padding: 9px 0;
+    border-bottom: 1px solid #d5d5d5;
+  }
+  .week span {
+    margin: 0;
+    font-size: 16px;
+  }
+  /* Out to the edges of the screen, so the next page shows at the side. */
+  .previews {
+    margin-inline: calc(-1 * max(20px, 4vw));
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: max(20px, 4vw);
+  }
+  .previews ul {
+    display: flex;
+    gap: 16px;
+    width: max-content;
+    padding: 4px max(20px, 4vw) 16px;
+  }
+  .previews li {
+    flex: none;
+    width: 70vw;
+    scroll-snap-align: start;
+  }
+}
+
+@media (min-width: 800px) {
+  .together > div {
+    grid-template-columns: 5fr 6fr;
+    align-items: center;
+  }
+  .faq > div {
+    grid-template-columns: 5fr 7fr;
+  }
+}
+
+@media (min-width: 900px) {
+  .heroGrid {
+    grid-template-columns: minmax(0, 1fr) 370px;
+    padding-bottom: 190px;
+  }
+  .shot {
+    display: block;
+    align-self: center;
+  }
+  .bars {
+    height: 230px;
+  }
+}
+
+/* Windows high contrast drops the fills that say which version is chosen. */
+@media (forced-colors: active) {
+  .option input:checked + .card {
+    border-width: 5px;
+    border-color: Highlight;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page *,
+  .page *::before,
+  .page *::after {
+    transition: none !important;
+  }
+}

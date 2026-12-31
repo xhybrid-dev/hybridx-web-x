@@ -21,6 +21,7 @@ const FORMS = [
   'src/components/hyrox-rules/RaceCardGate.tsx',
   'src/components/score/HybridScoreTool.tsx',
   'src/components/hyrox/HyroxDominationForm.tsx',
+  'src/components/january-reset/JanuaryResetForm.tsx',
 ];
 
 describe('the marketing opt-in', () => {

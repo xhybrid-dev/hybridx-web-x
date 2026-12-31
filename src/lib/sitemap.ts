@@ -118,6 +118,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.9,
     },
     {
+      // Its /download page is deliberately absent: it is where the email's button goes, and carries noindex.
+      url: `${baseUrl}/january-reset`,
+      changeFrequency: 'weekly' as const,
+      priority: 0.9,
+    },
+    {
       url: `${baseUrl}/build-a-bigger-engine`,
       changeFrequency: 'weekly' as const,
       priority: 0.9,
