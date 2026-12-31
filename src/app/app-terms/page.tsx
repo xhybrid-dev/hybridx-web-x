@@ -32,6 +32,9 @@ export const metadata: Metadata = {
 const h2 = 'mb-2 mt-8 font-headline text-xl font-bold text-foreground';
 const link = 'underline underline-offset-4';
 const appHost = new URL(APP.url).host;
+const price = appPriceLabel('words');
+/** "£5": one month, which is the least a member can pay. */
+const firstPayment = price.replace(/ a \w+$/, '');
 
 export default function AppTermsPage() {
   return (
@@ -39,7 +42,7 @@ export default function AppTermsPage() {
       <Header />
       <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-3xl flex-grow px-4 py-12 sm:px-6 md:py-16">
         <h1 className="font-headline text-3xl font-bold">HybridX app terms</h1>
-        <p className="mt-2 text-sm text-muted-foreground">Last updated: 15 December 2026</p>
+        <p className="mt-2 text-sm text-muted-foreground">Last updated: 31 December 2026</p>
 
         <div className="space-y-4 text-muted-foreground">
           <h2 id="about" className={h2}>
@@ -62,6 +65,66 @@ export default function AppTermsPage() {
             </Link>{' '}
             cover hybridx.club itself.
           </p>
+
+          {/* The full pre-contract information, all together, where the app's
+              "Read the full terms" link lands (hybridx-app
+              src/lib/membership-terms.ts, FULL_TERMS_URL). Keep the id, and
+              keep it in step with that file and the confirmation email. The
+              law also asks for a business address here: see TRADER there. */}
+          <section id="before-you-subscribe" className="scroll-mt-24 rounded-lg border bg-card p-5">
+            <h2 className="mb-2 font-headline text-xl font-bold text-foreground">Before you subscribe</h2>
+            <p>Everything about a paid membership in one place. The sections below say more.</p>
+            <ul className="mt-3 list-disc space-y-2 pl-5">
+              <li>
+                <strong>What you get:</strong> full access to the HybridX training app while your membership is active,
+                starting as soon as you subscribe.
+              </li>
+              <li>
+                <strong>Price:</strong> {price}, by card through Stripe. You pay when you subscribe, then on the same date
+                each month. There are no other charges.
+              </li>
+              <li>
+                <strong>It renews automatically</strong> every month, and you keep paying, until you cancel.
+              </li>
+              <li>
+                <strong>Minimum total:</strong> {firstPayment}. There is no minimum term after the first month.
+              </li>
+              <li>
+                <strong>Price changes:</strong> we can change the price, but only after emailing you at least 30 days before.
+                You can cancel before it applies.
+              </li>
+              <li>
+                <strong>Cancelling:</strong> any time in the app under Subscription, or by email. No notice period: cancel
+                before your next payment date and you will not be charged again.
+              </li>
+              <li>
+                <strong>Reminders:</strong> about every six months, by email, 3 to 14 days before a payment.
+              </li>
+              <li>
+                <strong>Changing your mind:</strong> cancel from the day you subscribe until the end of the 14th day after it
+                for a full refund, in the app under Subscription or by email. Your membership ends straight away and we refund
+                you within 14 days, to the card you paid with.
+              </li>
+              <li>
+                <strong>What you need:</strong> an up-to-date web browser or an iPhone, and an internet connection.
+              </li>
+              <li>
+                <strong>Your legal rights:</strong> under the Consumer Rights Act 2015 the app must be as described, fit for
+                purpose and of satisfactory quality, and our service provided with reasonable care and skill. If not, you may
+                be entitled to a repair, a replacement or some money back.
+              </li>
+              <li>
+                <strong>Help and complaints:</strong> email{' '}
+                <a href={`mailto:${CONTACT_EMAIL}`} className={link}>
+                  {CONTACT_EMAIL}
+                </a>
+                . Tell us what went wrong and we will try to put it right.
+              </li>
+              <li>
+                <strong>Who we are:</strong> HybridX Hub, run by Jon Lee.
+              </li>
+            </ul>
+          </section>
 
           <h2 id="account" className={h2}>
             2. Your account
@@ -91,15 +154,16 @@ export default function AppTermsPage() {
             </li>
             <li>
               <strong>It renews automatically.</strong> You pay when you subscribe and then on the same date each month, by
-              card through our payment provider Stripe, until you cancel. We email you to confirm your membership, and remind
-              you before a payment at least every six months.
+              card through our payment provider Stripe, until you cancel. We email you to confirm your membership. About every
+              six months we also email you a reminder, 3 to 14 days before a payment.
             </li>
             <li>
               If a payment fails, Stripe will try again over the following days and we will tell you. If it still cannot be
               taken, your membership ends and access stops until you subscribe again.
             </li>
             <li>
-              If we change the price, we will email you at least 30 days before the new price applies to you. You can cancel
+              The least you can pay in total is {firstPayment}: there is no minimum term after the first month. We can change
+              the price, but only after emailing you at least 30 days before the new price applies to you. You can cancel
               before then and pay nothing more.
             </li>
             <li>Memberships cannot be bought inside the iPhone app. One bought on the web works in the iPhone app too.</li>
@@ -109,25 +173,25 @@ export default function AppTermsPage() {
             5. Cancelling
           </h2>
           <p>
-            You can cancel at any time in the app under Subscription, in a couple of steps. Your membership then runs to the
-            end of the month you have paid for and is not renewed; you are not charged again, and we email you to confirm. You
-            can pause payments instead, and pick up where you left off later. Deleting your account (Profile) cancels the
-            membership straight away.
+            You can cancel at any time in the app under Subscription, in a couple of steps, or by emailing us. There is no
+            notice period: cancel before your next payment date. Your membership then runs to the end of the month you have
+            paid for and is not renewed; you are not charged again, and we email you to confirm. If a payment has failed, it
+            ends straight away instead. You can pause payments, and pick up where you left off later. Deleting your account
+            (Profile) cancels the membership straight away.
           </p>
 
           <h2 id="cooling-off" className={h2}>
             6. Your right to change your mind
           </h2>
           <p>
-            You can cancel your membership within 14 days of the day you subscribed and get a refund, without giving a
-            reason. When you subscribe you ask us to start your membership straight away, so if you cancel within those 14
-            days we refund what you paid less a proportionate amount for the days before you told us. To use this right,
-            cancel in the app and email{' '}
+            You can cancel your membership for any reason and get a full refund from the day you subscribe until the end of
+            the 14th day after it. Your membership ends straight away and we take nothing off for the days you used. To use
+            this right, choose &quot;Cancel now for a full refund&quot; in the app under Subscription, or email{' '}
             <a href={`mailto:${CONTACT_EMAIL}`} className={link}>
               {CONTACT_EMAIL}
-            </a>
-            , or just email us with your name, your account email address and a sentence saying you are cancelling. We
-            refund within 14 days of hearing from you, to the card you paid with.
+            </a>{' '}
+            with your name, your account email address and a sentence saying you are cancelling. Deleting your account in those
+            14 days gets you the refund too. We refund within 14 days of hearing from you, to the card you paid with.
           </p>
 
           <h2 id="coach" className={h2}>

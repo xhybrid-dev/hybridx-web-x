@@ -22,7 +22,7 @@ const APP_URL = APP_SIGNUP_URL;
 export const metadata = createMetadata({
   title: { absolute: 'HybridX App: HYROX & Hybrid Training, £5/month' },
   description:
-    'Daily workouts, program library, and an AI training coach — built for Hyrox and hybrid athletes. Now on iPhone and the web. 14-day free trial, cancel anytime in two clicks.',
+    'Daily workouts, program library, and an AI training coach — built for Hyrox and hybrid athletes. Now on iPhone and the web. Free for 14 days, no card needed.',
   path: '/app',
   keywords: ['hyrox training app', 'hybrid training app', 'hyrox app', 'hyrox coaching app'],
 });
@@ -53,11 +53,11 @@ const features = [
 const faqs = [
   {
     question: 'How much does the app cost?',
-    answer: '£5 per month, with a 14-day free trial. No setup fee, no long-term contract.',
+    answer: 'Nothing for the first 14 days, and we do not ask for a card. After that, membership is £5 a month if you want to carry on. It renews monthly until you cancel. No setup fee, no minimum term after the first month.',
   },
   {
     question: 'How do I cancel?',
-    answer: 'Cancel anytime under Subscription inside the app: two clicks, and you are not charged again. You keep access to the end of the month you have paid for, and we email you to confirm. No phone calls, no emails required.',
+    answer: 'Cancel anytime under Subscription inside the app: two clicks, and you are not charged again. You keep access to the end of the month you have paid for, and we email you to confirm. If you cancel within 14 days of subscribing, you can have a full refund instead.',
   },
   {
     question: 'What\'s the difference between the free plan and the app?',
@@ -65,7 +65,7 @@ const faqs = [
   },
   {
     question: 'Can I try it before I pay?',
-    answer: `Yes. There is a ${APP.trialDays}-day free trial, and you can cancel from your account settings at any time.`,
+    answer: `Yes. There is a ${APP.trialDays}-day free trial with no card needed. When it ends you choose whether to subscribe; you are never charged automatically.`,
   },
   {
     question: 'What devices does it work on?',
@@ -73,7 +73,7 @@ const faqs = [
   },
   {
     question: 'Is there an iPhone app?',
-    answer: 'Yes. HybridX is a free download on the App Store. Start your membership and free trial here on the website, then sign in on your iPhone with the same account.',
+    answer: 'Yes. HybridX is a free download on the App Store. Start your free trial here on the website, then sign in on your iPhone with the same account.',
   },
 ];
 
@@ -111,7 +111,7 @@ export default function AppLandingPage() {
                   Your Hyrox Coach, <span className="text-accent-ink">In Your Pocket.</span>
                 </h1>
                 <p className="text-lg md:text-xl text-muted-foreground font-body max-w-xl mx-auto lg:mx-0 mb-8">
-                  Structured programs, daily workouts, and an AI coach for the questions a PDF can&apos;t answer. £5/month. 14-day free trial. Cancel anytime.
+                  Structured programs, daily workouts, and an AI coach for the questions a PDF can&apos;t answer. Free for 14 days, no card needed. Then £5/month if you want to carry on.
                 </p>
                 <div className="flex flex-col sm:flex-row gap-3 justify-center lg:justify-start">
                   <Button size="lg" asChild className="bg-accent text-accent-foreground hover:bg-accent/90 shadow-lg">
@@ -224,7 +224,7 @@ export default function AppLandingPage() {
                 <CardContent className="p-0">
                   <p className="font-headline text-sm uppercase tracking-widest text-accent-ink mb-2">HybridX App</p>
                   <p className="text-5xl font-headline font-extrabold text-primary mb-1">£5<span className="text-lg text-muted-foreground font-body">/month</span></p>
-                  <p className="text-muted-foreground font-body mb-6">14-day free trial, no card needed. Then renews monthly until you cancel: cancel anytime in two clicks, no calls, no emails.</p>
+                  <p className="text-muted-foreground font-body mb-6">Free for 14 days, no card needed. After that, subscribe for £5 a month if you want to carry on. The trial never turns into a paid membership by itself. A membership renews monthly until you cancel, which you can do online at any time.</p>
                   <ul className="text-left space-y-2 mb-6 font-body">
                     <li className="flex items-center gap-2"><CheckCircle className="h-4 w-4 text-accent-ink flex-shrink-0" /> Full program library</li>
                     <li className="flex items-center gap-2"><CheckCircle className="h-4 w-4 text-accent-ink flex-shrink-0" /> Daily workout tracking</li>
