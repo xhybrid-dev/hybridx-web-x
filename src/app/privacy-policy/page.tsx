@@ -21,7 +21,7 @@ export default function PrivacyPolicyPage() {
             <CardHeader className="text-center pb-8">
               <CardTitle as="h1" className="text-3xl md:text-4xl font-headline text-primary">Privacy Policy</CardTitle>
               <CardDescription className="text-lg text-muted-foreground font-body mt-2">
-                Last updated: 21 December 2026
+                Last updated: 31 December 2026
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-8">
@@ -267,7 +267,8 @@ export default function PrivacyPolicyPage() {
                   you as a file (&quot;Download my data&quot;), correct your details, change your email and cookie choices, withdraw
                   consent to the coach using health information, and delete your account. Deleting your account cancels any
                   membership, asks Strava and Garmin to disconnect, and deletes your account, training history, journal, coach notes
-                  and conversations, notifications, usage events and email records. Stripe keeps its own payment records for as long
+                  and conversations, notifications, usage events and email records. If the email confirming that your membership has
+                  ended cannot be sent straight away, we keep it and your address until it is, for a week at most. Stripe keeps its own payment records for as long
                   as the law requires.
                 </p>
                 <p className="text-muted-foreground mt-4">
