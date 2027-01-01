@@ -24,6 +24,7 @@
 import { parsePlannerInput, plannerQuery } from '@/lib/calculators/week-planner';
 import { parseTestInput, testQuery } from '@/lib/calculators/strength-engine';
 import { leadSegment, parseScoreInput, scoreQuery } from '@/lib/calculators/hybrid-score';
+import { parseResetVersion, resetDownloadPath } from '@/lib/january-reset';
 
 /**
  * How the asset reaches the person.
@@ -376,6 +377,43 @@ export const MAGNETS: readonly MagnetDefinition[] = [
       reason: 'you asked for your Hybrid Score report at',
       accent: '#fadb5c',
       accentText: '#111111',
+    },
+  },
+  {
+    // January Reset (/january-reset): one giveaway in two versions, home and gym.
+    // The email opens a page holding that version's phone and A4 files, because
+    // the template has one button. Both files are free to share, so nothing is gated.
+    // The follow-up journey is attached to this slug and these tags: don't change them.
+    slug: 'january_reset',
+    name: 'January Reset 2027',
+    tag: 'january-reset',
+    pagePath: '/january-reset',
+    rateLimitBucket: 'january-reset',
+    delivery: 'immediate',
+    asset: {
+      kind: 'personal',
+      url(form) {
+        const version = parseResetVersion(form.get('version'));
+        return version ? resetDownloadPath(version) : null;
+      },
+    },
+    segment(form) {
+      const version = parseResetVersion(form.get('version'));
+      return version ? { extra: { version }, tags: [`january-reset-${version}`] } : null;
+    },
+    email: {
+      subject: 'Your January Reset',
+      heading: 'Your January Reset is ready',
+      intro:
+        'This link opens the version you chose, with one file for your phone and one to print on A4. Day 1 is 1 January, and you can start on any day. Turn to the page for today and begin there.',
+      buttonLabel: 'Get my January Reset',
+      insight:
+        'Choose the time of day you will train before you start, and keep it the same all month. If you miss a day, carry on from the next one. There is nothing to catch up on.',
+      footerLinkLabel: 'See the home and gym versions',
+      reason: 'you asked for January Reset at',
+      accent: '#fadb5c',
+      accentText: '#111111',
+      disclaimer: 'January Reset is general information for healthy adults and not medical advice.',
     },
   },
 ] as const;

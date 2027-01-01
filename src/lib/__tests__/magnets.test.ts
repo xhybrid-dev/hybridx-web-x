@@ -10,6 +10,7 @@ import {
   requireMagnet,
 } from '../magnets';
 import { isValidLeadSource } from '../leads';
+import { RESET_FILES } from '../january-reset';
 
 /**
  * The registry's own invariants.
@@ -121,6 +122,33 @@ describe('the files actually exist', () => {
   )('%s has its PDF in public/', (_slug, magnet) => {
     if (magnet.asset.kind !== 'public') throw new Error('filtered above');
     expect(existsSync(join(process.cwd(), 'public', magnet.asset.url))).toBe(true);
+  });
+});
+
+describe('January Reset', () => {
+  const magnet = MAGNETS.find((m) => m.slug === 'january_reset')!;
+  const form = (version?: string) => ({ get: (k: string) => (k === 'version' ? (version ?? null) : null) });
+
+  it('links to the version that was chosen, and to nothing for any other value', () => {
+    if (magnet.asset.kind !== 'personal') throw new Error('expected a personal asset');
+    expect(magnet.asset.url(form('home'))).toBe('/january-reset/download?v=home');
+    expect(magnet.asset.url(form('gym'))).toBe('/january-reset/download?v=gym');
+    for (const bad of [undefined, '', 'Gym', 'https://evil.example']) expect(magnet.asset.url(form(bad)), String(bad)).toBeNull();
+  });
+
+  it('tags the lead with the version, in a form the mailing system accepts', () => {
+    for (const v of ['home', 'gym']) {
+      const segment = magnet.segment?.(form(v));
+      expect(segment).toEqual({ extra: { version: v }, tags: [`january-reset-${v}`] });
+      expect(TAG_PATTERN.test(segment!.tags[0])).toBe(true);
+    }
+    expect(magnet.segment?.(form('other'))).toBeNull();
+  });
+
+  it('has all four files in public/', () => {
+    for (const files of Object.values(RESET_FILES)) {
+      for (const url of Object.values(files)) expect(existsSync(join(process.cwd(), 'public', url)), url).toBe(true);
+    }
   });
 });
 

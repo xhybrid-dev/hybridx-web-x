@@ -405,6 +405,11 @@ AI-drafted, reviewed and approved by Jon before publishing.
   `finish-times.test.ts` pins it.
 - **The About page is a parked draft** in `src/app/_drafts/about` (Jon, 26 November 2026), linked from
   nowhere; `docs/parked-for-later.md` says how to publish it and `about-draft.test.ts` holds it there.
+- **January Reset (`/january-reset`)** is one magnet, `january_reset`, in two versions, home and gym (`src/lib/january-reset.ts`;
+  the page is `src/components/january-reset/`). Emails already sent link to `/january-reset/download?v=home|gym` and
+  the four PDFs in `public/january-reset/`, so those addresses stay for good, and the follow-up journey hangs on the
+  slug and its three tags, so don't rename them. The PDFs are dated January 2027: before 1 February Jon decides what the
+  main page becomes (the idea is to take it out of the menus and point it to `/free-hyrox-plan`).
 - **Prices on the shop carry no VAT wording** (Jon, 25 November 2026: he handles VAT outside the
   site). Do not add "inc. VAT" or similar to a price.
 

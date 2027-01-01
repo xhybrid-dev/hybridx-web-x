@@ -298,6 +298,12 @@ export const SITE_PAGES: readonly SitePage[] = [
     hub: 'Six benchmarks, one 0 to 100 score: your athlete archetype and the limiter to train first.',
     owns: ['hybrid athlete score', 'hybrid score', 'hybrid score calculator', 'hybrid athlete test'],
   },
+  {
+    // Dated, so on no hub: an article outlives January. The title tells the drafting engine the same.
+    route: '/january-reset',
+    title: 'January Reset (a free 31-day plan for January 2027 only)',
+    owns: ['january reset', 'january training plan', 'january workout plan', '31 day training plan', '31 day workout plan'],
+  },
   { route: '/app', title: 'The HybridX app', owns: ['hybridx app', 'hyrox app', 'hyrox training app', 'hyrox coaching app'] },
   { route: '/books', title: 'HybridX training books', owns: ['hyrox book', 'hyrox training book', 'athx book', 'hybridx books'] },
   { route: '/una', title: 'The X family for UNA Watch', owns: ['una watch apps', 'una watch hyrox'] },

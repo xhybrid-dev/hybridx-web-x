@@ -60,6 +60,7 @@ export function primaryNav(now = new Date()): NavEntry[] {
       description: 'Free and paid HYROX and hybrid plans',
       links: [
         { label: 'Find Your Plan', href: '/start', blurb: 'A few questions, then the plan that fits you' },
+        { label: 'January Reset', href: '/january-reset', blurb: 'A free 31-day plan, for home or the gym', addedOn: '2026-12-31' },
         { label: 'Free 12-Week HYROX Plan (PDF)', href: '/free-hyrox-plan', blurb: 'The full 12 weeks as a free PDF' },
         { label: '12-Week HYROX Running Plan', href: '/12-week-running-hyrox', blurb: 'The running side, dated to your race' },
         { label: 'Free VO2max Guide', href: '/build-a-bigger-engine', blurb: 'Build a bigger aerobic engine' },
@@ -115,6 +116,7 @@ export function footerColumns(now = new Date()): NavGroup[] {
       label: 'Training & Plans',
       links: [
         { label: 'Free 12-Week HYROX Plan', href: '/free-hyrox-plan' },
+        { label: 'January Reset', href: '/january-reset' },
         { label: '12-Week HYROX Running Plan', href: '/12-week-running-hyrox' },
         { label: 'Find Your Plan', href: '/start' },
         { label: 'All Guides', href: '/guides' },
