@@ -180,7 +180,7 @@ const breadcrumbSchema = createBreadcrumbSchema([
 const toolSchema = createWebApplicationSchema({
   name: 'ATHX Endurance Zone Pacing Calculator',
   description:
-    'Free interactive calculator that works out ski distance and the exact pacing trade-off between the run and the SkiErg in the ATHX Endurance Zone.',
+    'Free calculator that shows how your run pace changes your ski time and ski distance in the ATHX Endurance Zone.',
   url: `${PATH}#calculator`,
   keywords: ['athx pacing calculator', 'athx endurance zone', 'skierg pacing'],
 });
@@ -204,7 +204,7 @@ const INSIGHT_CARDS = [
   {
     number: '03',
     heading: 'Don’t cut weight',
-    body: 'Every zone is scored in absolute terms. Nothing is divided by your bodyweight, and the only place mass costs you is a run that doesn’t score.',
+    body: 'Every zone is scored in absolute terms. Nothing is divided by your bodyweight, and the run in the Endurance Zone is the main place extra weight slows you down.',
   },
 ];
 
@@ -282,8 +282,8 @@ export default function AthxFunnelPage() {
                 <p className={styles.standfirst}>
                   ATHX is the hybrid fitness competition backed by adidas — three judged zones in
                   one session, ranked on placings rather than raw numbers, in more than twenty
-                  European cities for 2027. Here&rsquo;s what actually happens on the day, and the
-                  one pacing call in the Endurance Zone that quietly decides who wins.
+                  European cities for 2027. Here&rsquo;s what happens on the day, how the scoring
+                  works, and how to plan your pacing for the Endurance Zone.
                 </p>
                 <p className={styles.caption}>
                   Scroll for the full breakdown — the pacing calculator further down needs no
@@ -377,27 +377,28 @@ export default function AthxFunnelPage() {
                 goes 12th, 14th and 15th scores 41 — and beats them.
               </p>
             </div>
-
-            <p className={styles.body} style={{ marginTop: 32 }}>
-              Two of the three zones you figure out by racing them. The third — Endurance — has an
-              exact right answer, and almost nobody uses it.
-            </p>
           </div>
         </section>
 
-        {/* ── One trade, not two events ──────────────────────────────── */}
-        <section className={styles.section}>
+        {/* ── The Endurance Zone ─────────────────────────────────────── */}
+        {/* Explained plainly on purpose: no slogan, and no claim that the usual
+            advice is wrong (Jon, 2 January 2027). athx-content.test.ts pins it. */}
+        <section className={styles.section} id="endurance-zone">
           <div className={styles.container}>
-            <h2 className={styles.h2}>One trade, not two events</h2>
+            <h2 className={styles.h2}>How the Endurance Zone works</h2>
             <hr className={styles.rule} />
             <p className={`${styles.body} ${styles.lead}`}>
-              In the Endurance Zone, only the ski distance scores. The 3 km run is a buy-in —
-              however fast or slow you run it, the run itself is worth nothing.
+              The Endurance Zone lasts 24 minutes. You run 3 km, or 2.4 km in Lite, then ski as
+              far as you can on the SkiErg in the time you have left.
             </p>
             <p className={styles.body}>
-              Which means it isn&rsquo;t two events. It&rsquo;s one trade — every second spent
-              running is a second not spent scoring. And unlike most pacing questions, this one
-              has an exact answer.
+              Your score is the distance you ski. The run isn&rsquo;t scored, but it comes out of
+              the same 24 minutes, so the faster you run, the longer you have to ski.
+            </p>
+            <p className={styles.body}>
+              The aim is to run as fast as you can while still being able to ski well afterwards.
+              That pace is different for everyone, so practise skiing straight after a run in
+              training and write down the distance each time.
             </p>
           </div>
         </section>
@@ -405,30 +406,32 @@ export default function AthxFunnelPage() {
         {/* ── The calculator ────────────────────────────────────────── */}
         <section className={`${styles.section} ${styles.panelSection}`} id="calculator">
           <div className={styles.container}>
-            <h2 className={styles.h2}>Work out your own number</h2>
+            <h2 className={styles.h2}>Endurance Zone pacing calculator</h2>
             <hr className={styles.rule} />
             <p className={styles.body} style={{ marginBottom: 32 }}>
-              Set your run pace and your ski pace. The model does the rest.
+              Set your run pace and your ski pace to see how long you would have on the SkiErg and
+              how far you would ski.
             </p>
             <EnduranceCalculator />
           </div>
         </section>
 
-        {/* ── Why this matters more than it looks ───────────────────── */}
+        {/* ── An example ─────────────────────────────────────────────── */}
         <section className={styles.band}>
           <div className={styles.container}>
-            <p className={styles.eyebrow}>Why this matters more than it looks</p>
+            <p className={styles.eyebrow}>An example</p>
             <div className={styles.bigNumberRow}>
               <p className={styles.bigNumber}>187m</p>
               <p className={styles.bigNumberNote}>
-                What fifteen seconds per kilometre is worth at a 2:00/500m ski pace. Three
-                kilometres, forty-five seconds, and every one of them buys ski distance.
+                The extra distance you would ski if you ran the 3 km 15 seconds per kilometre
+                faster and still skied at 2:00/500m. The faster run gives you 45 more seconds on
+                the SkiErg.
               </p>
             </div>
             <div className={styles.callout}>
               <p>
-                Run 15 s/km slower to arrive fresher and you’d need to ski 8% faster just to break
-                even. Nobody achieves that. The standard advice to start easy is a scoring error.
+                This only helps if you can hold the same ski pace after the faster run. Try both
+                in training and compare the distances.
               </p>
             </div>
           </div>

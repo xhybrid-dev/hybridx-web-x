@@ -397,6 +397,9 @@ AI-drafted, reviewed and approved by Jon before publishing.
 - **The home page opens with an ATHX prompt** (`AthxPrompt`: "Are you interested in ATHX?" and a link to
   `/athx-2027`, Jon, 26 November 2026), under the header and above the plan finder in every mode, because
   the rest of the home page is about HYROX. `athx-prompt.test.ts` pins its place and its contrast.
+- **ATHX copy is plain** (Jon, 2 January 2027): explain the Endurance Zone, never sell it. No pacing catchphrase
+  and no claim that the usual advice is wrong, on the page, in the calculator or in the guide email
+  (`athx-content.test.ts` pins it). The run is 3 km for ATHX and Pro and 2.4 km for Lite.
 - **XENOM** (Jon, 26 November 2026) may be retired in favour of the ATHX work and is much less
   popular than ATHX: write no XENOM content and put it on no new page. The plan finder still has
   one XENOM goal tile (`funnel.json`, `routing.ts`, tests pin the 6 x 4 matrix) until he decides.

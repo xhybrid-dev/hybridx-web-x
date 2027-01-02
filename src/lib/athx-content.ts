@@ -17,7 +17,8 @@
 //      appears.
 //
 // Nothing here should be written from memory or inference. If a claim is not in
-// the guide, it does not belong in this file.
+// the guide, it does not belong in this file. The one exception is the 2.4 km Lite
+// run, which the guide leaves out: athxgames.com/workouts/2027, checked 2 January 2027.
 
 export interface AthxZone {
   id: string;
@@ -46,7 +47,7 @@ export const ATHX_ZONES: readonly AthxZone[] = [
     name: 'Endurance',
     time: '24 min',
     whatYouDo:
-      'A 3 km run, then maximum distance on the SkiErg for whatever time is left inside the cap.',
+      'A 3 km run (2.4 km in Lite), then maximum distance on the SkiErg for whatever time is left inside the cap.',
     scoring: 'Ski metres only',
   },
   {
@@ -158,7 +159,7 @@ export const ATHX_FAQS: readonly AthxFaq[] = [
   {
     question: 'What are the three ATHX zones?',
     answer:
-      'Strength (15 minutes): a one-rep max shoulder to overhead, a two-rep max back squat, then a three-rep max deadlift, with your warm-up inside the clock. Endurance (24 minutes): a 3 km run, then maximum distance on the SkiErg for whatever time is left. MetCon X (25-minute cap): a row, dumbbell and sandbag circuit finishing back on the rower, scored on time to finish.',
+      'Strength (15 minutes): a one-rep max shoulder to overhead, a two-rep max back squat, then a three-rep max deadlift, with your warm-up inside the clock. Endurance (24 minutes): a 3 km run, or 2.4 km in Lite, then maximum distance on the SkiErg for whatever time is left. MetCon X (25-minute cap): a row, dumbbell and sandbag circuit finishing back on the rower, scored on time to finish.',
   },
   {
     question: 'How is ATHX scored?',
@@ -168,12 +169,12 @@ export const ATHX_FAQS: readonly AthxFaq[] = [
   {
     question: 'Does the run count towards your score in the ATHX Endurance Zone?',
     answer:
-      "No. Only the SkiErg distance is scored. The 3 km run is a buy-in — the faster you cover it, the more of the 24-minute cap is left for skiing, but the run itself earns no points.",
+      "Not directly. Your score is the distance you cover on the SkiErg. The run comes out of the same 24 minutes, though, so the faster you finish it, the more time you have to ski.",
   },
   {
     question: 'Does bodyweight affect ATHX scoring?',
     answer:
-      "No. Every zone is scored in absolute terms — kilos lifted, metres skied, a fixed circuit completed — with nothing divided by bodyweight. The only place extra mass costs you is the run in the Endurance Zone, which doesn't score at all.",
+      "No. Every zone is scored in absolute terms — kilos lifted, metres skied, a fixed circuit completed — with nothing divided by bodyweight. The run in the Endurance Zone is the main place extra weight slows you down.",
   },
   {
     question: 'Is ATHX affiliated with adidas?',

@@ -124,8 +124,9 @@ export default function EnduranceCalculator() {
           </div>
 
           <p className={styles.caption}>
-            The zone is 24 minutes. The 3 km run is a buy-in, so whatever it does not use is
-            ski time, and only the ski distance is scored.
+            The time left from the 24 minutes after your run is your ski time, and your score is
+            the distance you ski. This uses the 3 km run for ATHX and Pro. The Lite run is 2.4 km,
+            so you would have longer to ski.
           </p>
         </div>
 
@@ -202,11 +203,10 @@ export default function EnduranceCalculator() {
       {breakEven ? (
         <div className={styles.callout} aria-live="polite">
           <p>
-            Run {COMPARISON_STEP} s/km faster and you can afford to ski{' '}
-            <strong>{breakEven.allowableDecayPct.toFixed(1)}%</strong> slower and still score the
-            same — that is <strong>{formatTimePrecise(breakEven.allowableSkiPace)} /500m</strong>{' '}
-            against your {formatTime(skiPace)}. Nobody arrives at the machine that much worse for
-            {' '}{COMPARISON_STEP} seconds a kilometre.
+            If you ran {COMPARISON_STEP} s/km faster, you could ski{' '}
+            <strong>{breakEven.allowableDecayPct.toFixed(1)}%</strong> slower and still cover the
+            same distance: <strong>{formatTimePrecise(breakEven.allowableSkiPace)} /500m</strong>{' '}
+            instead of {formatTime(skiPace)}.
           </p>
         </div>
       ) : null}

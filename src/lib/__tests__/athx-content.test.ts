@@ -59,6 +59,26 @@ describe('the ATHX page never mentions HYROX', () => {
   });
 });
 
+describe('the Endurance Zone is explained plainly', () => {
+  // Jon, 2 January 2027: no catchphrase about the Endurance Zone. The page used
+  // to sell a pacing secret ("One trade, not two events", "a scoring error").
+  const shipped = [
+    PAGE_SOURCE,
+    CONTENT_SOURCE,
+    readFileSync(join(process.cwd(), 'src/components/athx/EnduranceCalculator.tsx'), 'utf8'),
+    readFileSync(join(process.cwd(), 'src/lib/magnets.ts'), 'utf8'),
+  ].map(stripComments).join('\n');
+
+  it('uses none of the old hook, on the page, in the calculator or in the guide email', () => {
+    expect(shipped).not.toMatch(/scoring error|one trade|buy-in|start easy|almost nobody|nobody a|quietly decides/i);
+  });
+
+  it('gives the Lite run distance as well as the 3 km', () => {
+    expect(ATHX_ZONES.find((z) => z.id === 'endurance')!.whatYouDo).toContain('2.4 km in Lite');
+    expect(PAGE_SOURCE).toContain('or 2.4 km in Lite');
+  });
+});
+
 describe('the ATHX page renders its JSON-LD as static HTML', () => {
   it('does not import next/script', () => {
     // The regression this guards: next/script's default strategy defers
@@ -82,7 +102,7 @@ describe('ATHX_ZONES', () => {
     expect(ATHX_ZONES.map((z) => z.id)).toEqual(['strength', 'endurance', 'metcon-x']);
   });
 
-  it('scores the Endurance Zone on ski metres only, which is the page’s whole argument', () => {
+  it('scores the Endurance Zone on ski metres only', () => {
     const endurance = ATHX_ZONES.find((z) => z.id === 'endurance')!;
     expect(endurance.scoring).toBe('Ski metres only');
   });

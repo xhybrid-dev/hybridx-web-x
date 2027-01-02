@@ -45,7 +45,7 @@ export const PAGE_UPDATED: Readonly<Record<string, string>> = {
   '/hyrox-training-plan': '2026-11-30',
   '/hybrid-training-program': '2026-11-30',
   '/hyrox-rule-changes-2026': '2026-12-15',
-  '/athx-2027': '2026-12-15',
+  '/athx-2027': '2027-01-02',
   '/weigh-in': '2026-11-25',
   '/trail-quest': '2026-11-25',
   '/una': '2026-12-22',

@@ -174,8 +174,8 @@ export const MAGNETS: readonly MagnetDefinition[] = [
         'You asked for the one-page guide to ATHX. Confirm your address below and it downloads straight away. We ask because it keeps this list to people who actually want to hear from us.',
       buttonLabel: 'Confirm and download the guide',
       insight:
-        'One thing worth knowing before you even open it: in the Endurance Zone, only the ski distance scores. The run is a buy-in. Which means every second spent running is a second not spent scoring, and the usual advice to start easy costs you more than it saves.',
-      footerLinkLabel: 'Work out your own Endurance Zone number',
+        'The guide covers the three zones, how the scoring works and the 2027 UK and Ireland dates. There is also a free calculator on our website that shows how your run pace changes your ski distance in the Endurance Zone.',
+      footerLinkLabel: 'Try the Endurance Zone calculator',
       reason: 'you asked for the ATHX guide at',
       accent: '#ea580c',
       // Black, not white. See MagnetEmailCopy.accentText.

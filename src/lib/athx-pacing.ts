@@ -2,20 +2,18 @@
 //
 // The Endurance Zone pacing model behind the ATHX 2027 funnel calculator.
 //
-// Kept out of the component deliberately. The calculator is the page's claim to
-// competence — the argument the whole funnel rests on is that this arithmetic is
-// exact and the usual "start easy" advice is a scoring error — so the numbers
-// are testable without rendering anything. See __tests__/athx-pacing.test.ts,
+// Kept out of the component deliberately: athletes check this arithmetic against
+// their own numbers, so it is testable without rendering anything. See __tests__/athx-pacing.test.ts,
 // which pins the six worked cases published in the build brief.
 //
-// The model in one line: the zone is a fixed 24 minutes, the run is a buy-in
-// that scores nothing, so every second spent running is a second not spent
-// scoring on the ski.
+// The model in one line: the zone is a fixed 24 minutes, the score is ski
+// distance, and the ski gets whatever time the run leaves. It uses the 3 km run
+// for ATHX and Pro; the Lite run is 2.4 km, which the calculator says.
 
 /** The Endurance Zone cap, in seconds. Twenty-four minutes, fixed. */
 export const ZONE_CAP_SECONDS = 1440;
 
-/** The run leg, in kilometres. A buy-in: none of it scores. */
+/** The run leg for ATHX and Pro, in kilometres. Not scored itself. */
 export const RUN_DISTANCE_KM = 3;
 
 /** Slider domain for the run pace, seconds per kilometre (3:00 – 5:30). */

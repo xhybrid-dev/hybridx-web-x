@@ -11,10 +11,10 @@ import {
 } from '../athx-pacing';
 
 /**
- * The ATHX funnel page argues that the standard advice to start the Endurance
- * Zone easy is a scoring error, and it argues it with arithmetic the visitor can
- * check against their own numbers. If that arithmetic is wrong the page is worse
- * than useless — it is confidently wrong to an audience who will notice.
+ * The ATHX page's calculator shows how a run pace changes ski time and ski
+ * distance, and visitors check it against their own numbers. If the arithmetic
+ * is wrong the page is worse than useless: it is confidently wrong to an
+ * audience who will notice.
  *
  * The six cases below are the ones published in the build brief. They are the
  * acceptance criteria, not illustrations, so they are asserted exactly.
